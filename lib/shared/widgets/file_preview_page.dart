@@ -137,14 +137,15 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
               child: SecondaryButton(
                 label: l10n.close,
                 borderRadius: 10,
-                height: 52.h,
+                width: double.infinity,
+                height: 48.h,
                 backgroundColor: Colors.white,
                 borderColor: AppColor.kPrimaryColor,
                 foregroundColor: AppColor.kPrimaryColor,
                 textStyle: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
-                  height: 1.3.h,
+                  height: 1.3,
                   color: AppColor.kPrimaryColor,
                   fontFamily: 'GeneralSans',
                 ),
@@ -448,13 +449,14 @@ class _SmartFileViewerState extends State<SmartFileViewer> {
               PrimaryButton(
                 label: l10n.viewPdfDocument,
                 isLoading: false,
-                borderRadius: 8,
-                icon: Icon(
-                  Icons.open_in_new,
-                  size: 18.sp,
-                  color: Colors.white,
-                ),
+                borderRadius: 10,
+                height: 44.h,
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                icon: const Icon(Icons.open_in_new, color: Colors.white),
                 textStyle: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
                   color: Colors.white,
                   fontFamily: 'GeneralSans',
                 ),

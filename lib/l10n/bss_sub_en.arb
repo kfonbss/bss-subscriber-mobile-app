@@ -1216,5 +1216,11 @@
   "inviteNow": "Invite Now",
   "daysLowercase": "{days} days",
   "@daysLowercase": { "placeholders": { "days": { "type": "String" } } },
-  "newApiNeeded": "New API needed"
+  "newApiNeeded": "New API needed",
+  "appeal": "Appeal",
+  "appealFor": "Appeal for",
+  "reason": "Reason",
+  "enterReason": "Enter Reason",
+  "pleaseEnterReason": "Please enter reason",
+  "done": "Done"
 }

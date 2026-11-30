@@ -9,6 +9,9 @@ class TicketItem {
   final String title;
   final String? subtitle;
   final String ticketId;
+
+  /// Raw ticket number (e.g. 1000000025); [ticketId] is the display text.
+  final int? ticketNo;
   final TicketStatus status;
   final TicketPriority priority;
   final String resolutionTime;
@@ -19,6 +22,7 @@ class TicketItem {
     required this.title,
     this.subtitle,
     required this.ticketId,
+    this.ticketNo,
     required this.status,
     required this.priority,
     required this.resolutionTime,

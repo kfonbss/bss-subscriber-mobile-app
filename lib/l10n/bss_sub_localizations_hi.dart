@@ -2807,4 +2807,22 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String get newApiNeeded => 'नया API आवश्यक है';
+
+  @override
+  String get appeal => 'अपील';
+
+  @override
+  String get appealFor => 'इसके लिए अपील';
+
+  @override
+  String get reason => 'कारण';
+
+  @override
+  String get enterReason => 'कारण दर्ज करें';
+
+  @override
+  String get pleaseEnterReason => 'कृपया कारण दर्ज करें';
+
+  @override
+  String get done => 'हो गया';
 }

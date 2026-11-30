@@ -4,6 +4,7 @@ import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/recharge_change_plan_redirect_entity.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_state.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/atom_pay_checkout.dart';
+import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/form_redirect_checkout.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/razorpay_checkout.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/url_redirect_checkout.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
@@ -19,6 +20,9 @@ import 'package:webview_flutter_plus/webview_flutter_plus.dart';
 ///   result is read from the page the backend redirects to.
 /// - A gateway page URL (RailWire's Atom) → loaded in a WebView
 ///   ([UrlRedirectCheckout]); the backend's status check decides the result.
+/// - A gateway form (`REDIRECT_FORM`, e.g. HDFC / CCAvenue) → its fields are
+///   posted to the gateway in a WebView ([FormRedirectCheckout]); reaching
+///   our own domain ends it and the backend's status check decides the result.
 class PaymentWebViewPage extends StatefulWidget {
   final RechargeChangePlanRedirectEntity redirectEntity;
 
@@ -50,6 +54,8 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
       _runNativeCheckout(RazorpayCheckout.open(redirect));
     } else if (AtomPayCheckout.supports(redirect)) {
       _initializeAtomCheckout();
+    } else if (FormRedirectCheckout.supports(redirect)) {
+      _initializeFormCheckout();
     } else {
       debugPrint('❌ Unsupported payment gateway: ${redirect.type}');
       WidgetsBinding.instance.addPostFrameCallback((_) => _showInitError());
@@ -121,20 +127,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
       return;
     }
 
-    _controller = WebViewControllerPlus();
-    await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
-    await _controller.setBackgroundColor(Colors.white);
-
-    // Atom's checkout runs in an iframe from pgtest/payment.atomtech.in
-    // inside our page. Android WebView blocks third-party (cross-site iframe)
-    // cookies by default, so Atom loses its session and stops at
-    // "Processing… You will be redirected to your bank's website".
-    final platform = _controller.platform;
-    final cookieManager = WebViewCookieManager().platform;
-    if (platform is AndroidWebViewController &&
-        cookieManager is AndroidWebViewCookieManager) {
-      await cookieManager.setAcceptThirdPartyCookies(platform, true);
-    }
+    await _createController();
 
     // Closing Atom's screen / a session timeout → cancelled; the script
     // failing to load → error screen.
@@ -227,16 +220,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
   /// decides whether it actually succeeded.
   Future<void> _initializeUrlCheckout() async {
     final redirect = widget.redirectEntity;
-    _controller = WebViewControllerPlus();
-    await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
-    await _controller.setBackgroundColor(Colors.white);
-
-    final platform = _controller.platform;
-    final cookieManager = WebViewCookieManager().platform;
-    if (platform is AndroidWebViewController &&
-        cookieManager is AndroidWebViewCookieManager) {
-      await cookieManager.setAcceptThirdPartyCookies(platform, true);
-    }
+    await _createController();
 
     void finishIfReturned(String url) {
       if (UrlRedirectCheckout.isReturn(url, redirect)) {
@@ -276,6 +260,77 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
 
     if (mounted) setState(() => _isInitialized = true);
     await _controller.loadRequest(Uri.parse(redirect.actionUrl!));
+  }
+
+  /// Submits the gateway form (CCAvenue's `encRequest` + `access_code`) and
+  /// waits for the browser to come back to our domain.
+  ///
+  /// The gateway's result is a form POST to the backend, so navigation to
+  /// our domain is never blocked (that would stop the backend from receiving
+  /// it). The payment ends once a page on our domain has loaded.
+  Future<void> _initializeFormCheckout() async {
+    final redirect = widget.redirectEntity;
+    await _createController();
+
+    await _controller.setNavigationDelegate(
+      NavigationDelegate(
+        onPageStarted: (String url) {
+          if (mounted) setState(() => _isLoading = true);
+        },
+        onPageFinished: (String url) {
+          if (mounted) setState(() => _isLoading = false);
+          if (FormRedirectCheckout.isReturn(url)) {
+            _finish(FormRedirectCheckout.statusFromUrl(url));
+          }
+        },
+        onNavigationRequest: (NavigationRequest request) {
+          final uri = Uri.tryParse(request.url);
+          if (uri != null &&
+              uri.scheme.isNotEmpty &&
+              !const {'http', 'https', 'about', 'data'}.contains(uri.scheme)) {
+            _openExternalApp(request.url);
+            return NavigationDecision.prevent;
+          }
+          return NavigationDecision.navigate;
+        },
+        onWebResourceError: (WebResourceError error) {
+          debugPrint(
+            '❌ Gateway WebView error ${error.errorCode}: '
+            '${error.description} (${error.url})',
+          );
+        },
+        // Never proceed past an SSL error on a payment page.
+        onSslAuthError: (SslAuthError error) => error.cancel(),
+      ),
+    );
+
+    if (mounted) setState(() => _isInitialized = true);
+    final request = FormRedirectCheckout.request(redirect);
+    await _controller.loadRequest(
+      request.uri,
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    );
+  }
+
+  /// A WebView controller for a gateway page.
+  ///
+  /// Gateways run parts of checkout in cross-site iframes (Atom's from
+  /// pgtest/payment.atomtech.in). Android WebView blocks third-party cookies
+  /// by default, so the gateway loses its session — Atom, for one, stops at
+  /// "Processing… You will be redirected to your bank's website".
+  Future<void> _createController() async {
+    _controller = WebViewControllerPlus();
+    await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await _controller.setBackgroundColor(Colors.white);
+
+    final platform = _controller.platform;
+    final cookieManager = WebViewCookieManager().platform;
+    if (platform is AndroidWebViewController &&
+        cookieManager is AndroidWebViewCookieManager) {
+      await cookieManager.setAcceptThirdPartyCookies(platform, true);
+    }
   }
 
   void _showInitError() {

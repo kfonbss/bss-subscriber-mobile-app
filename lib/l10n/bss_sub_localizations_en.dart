@@ -2819,4 +2819,22 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String get newApiNeeded => 'New API needed';
+
+  @override
+  String get appeal => 'Appeal';
+
+  @override
+  String get appealFor => 'Appeal for';
+
+  @override
+  String get reason => 'Reason';
+
+  @override
+  String get enterReason => 'Enter Reason';
+
+  @override
+  String get pleaseEnterReason => 'Please enter reason';
+
+  @override
+  String get done => 'Done';
 }

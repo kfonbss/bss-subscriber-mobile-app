@@ -135,8 +135,11 @@ class _RatingFormState extends State<RatingForm> {
           opacity: _rating == 0 ? 0.5 : 1,
           child: PrimaryButton(
             label: widget.submitLabel,
+            width: double.infinity,
             height: 48.h,
             borderRadius: 10,
+            loaderSize: 20,
+            textStyle: _submitStyle,
             isLoading: isLoading,
             onClicked: _rating == 0 || isLoading ? null : _submit,
           ),
@@ -145,6 +148,13 @@ class _RatingFormState extends State<RatingForm> {
     );
   }
 
+  static final _submitStyle = TextStyle(
+    fontSize: 14.sp,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    color: Colors.white,
+    fontFamily: 'GeneralSans',
+  );
   static final _ratingLabelStyle = TextStyle(
     fontSize: 14.sp,
     fontWeight: FontWeight.w600,

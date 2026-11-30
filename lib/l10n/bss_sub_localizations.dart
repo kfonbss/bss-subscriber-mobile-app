@@ -5167,6 +5167,42 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'New API needed'**
   String get newApiNeeded;
+
+  /// No description provided for @appeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Appeal'**
+  String get appeal;
+
+  /// No description provided for @appealFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Appeal for'**
+  String get appealFor;
+
+  /// No description provided for @reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reason;
+
+  /// No description provided for @enterReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Reason'**
+  String get enterReason;
+
+  /// No description provided for @pleaseEnterReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter reason'**
+  String get pleaseEnterReason;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
 }
 
 class _BssSubLocalizationsDelegate

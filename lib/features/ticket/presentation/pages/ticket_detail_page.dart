@@ -22,6 +22,7 @@ import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/features/ticket/presentation/widgets/tax_payer_types.dart';
 import 'package:kfon_subscriber/features/ticket/presentation/widgets/ticket_rating_card.dart';
+import 'package:kfon_subscriber/features/ticket/presentation/widgets/ticket_status_badge.dart';
 
 class TicketDetailPage extends StatefulWidget {
   final TicketEntity ticket;
@@ -75,20 +76,6 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
       return TicketStatus.resolved;
     } else {
       return TicketStatus.open; // Default
-    }
-  }
-
-  Color _getStatusColor(String status) {
-    final statusEnum = _mapStatusToEnum(status);
-    switch (statusEnum) {
-      case TicketStatus.open:
-        return const Color(0xFF01889F);
-      case TicketStatus.progress:
-        return const Color(0xFFFA872D);
-      case TicketStatus.closed:
-        return const Color(0xFF1C8E52);
-      case TicketStatus.resolved:
-        return const Color(0xFF8D0247);
     }
   }
 
@@ -360,40 +347,9 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                       ),
                       SizedBox(width: 12.w),
                       // Status Badge
-                      Container(
-                        height: 28.h,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: ShapeDecoration(
-                          color: _getStatusColor(
-                            widget.ticket.status,
-                          ).withOpacity(0.1),
-                          shape: RoundedRectangleBorder(
-                            side: BorderSide(
-                              width: 1.w,
-                              color: _getStatusColor(widget.ticket.status),
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          shadows: [
-                            BoxShadow(
-                              color: const Color(0x0C000000),
-                              blurRadius: 3.80,
-                              offset: const Offset(0, 4),
-                              spreadRadius: 0,
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            _getStatusText(widget.ticket.status),
-                            style: TextStyle(
-                              color: _getStatusColor(widget.ticket.status),
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w500,
-                              fontFamily: 'GeneralSans',
-                            ),
-                          ),
-                        ),
+                      TicketStatusBadge(
+                        status: _mapStatusToEnum(widget.ticket.status),
+                        label: _getStatusText(widget.ticket.status),
                       ),
                     ],
                   ),
@@ -736,26 +692,9 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                       const Spacer(),
 
                     // Status Badge
-                    Container(
-                      height: 24.h,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: ShapeDecoration(
-                        color: _getStatusColor(message.status).withOpacity(0.1),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          _getStatusText(message.status),
-                          style: TextStyle(
-                            color: _getStatusColor(message.status),
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w500,
-                            fontFamily: 'GeneralSans',
-                          ),
-                        ),
-                      ),
+                    TicketStatusBadge(
+                      status: _mapStatusToEnum(message.status),
+                      label: _getStatusText(message.status),
                     ),
                   ],
                 ),

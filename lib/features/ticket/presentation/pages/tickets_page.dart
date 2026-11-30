@@ -8,10 +8,13 @@ import 'package:kfon_subscriber/features/ticket/presentation/bloc/ticket_state.d
 import 'package:kfon_subscriber/features/ticket/presentation/widgets/common_search_field.dart';
 
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
+import 'package:kfon_subscriber/features/ticket/presentation/pages/appeal_ticket_page.dart';
 import 'package:kfon_subscriber/features/ticket/presentation/pages/ticket_detail_page.dart';
 import 'package:kfon_subscriber/features/ticket/presentation/pages/ticket_models.dart';
 import 'package:kfon_subscriber/features/ticket/presentation/widgets/ticket_filter_bottom_sheet.dart';
+import 'package:kfon_subscriber/features/ticket/presentation/widgets/ticket_status_badge.dart';
 import 'package:kfon_subscriber/shared/widgets/common_app_bar.dart';
+import 'package:kfon_subscriber/shared/widgets/secondary_button.dart';
 import 'package:kfon_subscriber/service_locator.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
 import 'dart:async';
@@ -143,6 +146,7 @@ class _TicketsPageState extends State<TicketsPage> {
           entity.ticketId != null
               ? context.bssSubL10n.ticketIdFormat('${entity.ticketId}')
               : context.bssSubL10n.ticketIdEmpty,
+      ticketNo: entity.ticketId,
       status: _mapStatusToEnum(entity.status),
       priority: _mapPriorityToEnum(entity.priority),
       resolutionTime: entity.subjectResolve ?? '',
@@ -367,33 +371,6 @@ class _TicketCard extends StatelessWidget {
     }
   }
 
-  // Status Colors (Outlined)
-  Color _getStatusColor() {
-    switch (ticket.status) {
-      case TicketStatus.open:
-        return AppColor.kTicketOpenBlue;
-      case TicketStatus.progress:
-        return AppColor.kTicketProgressOrange;
-      case TicketStatus.closed:
-        return AppColor.kTicketClosedGreen;
-      case TicketStatus.resolved:
-        return AppColor.kPrimaryColor; // Primary Color
-    }
-  }
-
-  String _getStatusText(BuildContext context) {
-    final l10n = context.bssSubL10n;
-    switch (ticket.status) {
-      case TicketStatus.open:
-        return l10n.open;
-      case TicketStatus.progress:
-        return l10n.progress;
-      case TicketStatus.closed:
-        return l10n.closed;
-      case TicketStatus.resolved:
-        return l10n.resolved;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -556,45 +533,56 @@ class _TicketCard extends StatelessWidget {
                 ],
               ),
 
-              // Status
-              Container(
-                height: 18.h,
-                alignment: Alignment.center,
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                decoration: ShapeDecoration(
-                  color: _getStatusColor().withValues(alpha: 0.1),
-                  shape: RoundedRectangleBorder(
-                    side: BorderSide(width: 1.w, color: _getStatusColor()),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  shadows: const [
-                    BoxShadow(
-                      color: AppColor.kCardShadowDark,
-                      blurRadius: 3.80,
-                      offset: Offset(0, 4),
-                      spreadRadius: 0,
-                    ),
+              // Status, with Appeal for closed tickets
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (ticket.status == TicketStatus.closed) ...[
+                    _AppealButton(ticket: ticket),
+                    SizedBox(width: 8.w),
                   ],
-                ),
-                // No Center wrapper: the font's leading would push the glyphs
-                // off-centre inside the fixed height. height: 1.h collapses the
-                // line box to the glyph box so the container centres it.
-                child: Text(
-                  _getStatusText(context).toUpperCase(),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'GeneralSans',
-                    color: _getStatusColor(),
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w500,
-                    height: 1.h,
-                  ),
-                ),
+                  TicketStatusBadge(status: ticket.status),
+                ],
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Opens the appeal form for a closed ticket. Sized to match the status badge.
+class _AppealButton extends StatelessWidget {
+  final TicketItem ticket;
+
+  const _AppealButton({required this.ticket});
+
+  static final _textStyle = TextStyle(
+    fontSize: 12.sp,
+    fontWeight: FontWeight.w500,
+    fontFamily: 'GeneralSans',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return SecondaryButton(
+      label: context.bssSubL10n.appeal,
+      borderRadius: 8,
+      height: 28.h,
+      padding: EdgeInsets.symmetric(horizontal: 12.w),
+      textStyle: _textStyle,
+      onClicked:
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder:
+                  (_) => AppealTicketPage(
+                    ticketNo: ticket.ticketNo,
+                    subject: ticket.title,
+                  ),
+            ),
+          ),
     );
   }
 }
