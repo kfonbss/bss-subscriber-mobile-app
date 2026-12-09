@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/features/ticket/data/model/submit_ticket_req.dart';
@@ -144,7 +145,54 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
     super.dispose();
   }
 
+  static const _railwireImageTypes = {'jpg', 'jpeg', 'png'};
+  /// RailWire's `create_new_ticket` refuses files over 2MB.
+  static const _railwireMaxImageBytes = 2 * 1024 * 1024;
+
+  /// RailWire, as in the old app: one image from the gallery. Picking again
+  /// replaces it.
+  Future<void> _pickRailwireImage() async {
+    final l10n = context.bssSubL10n;
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.image);
+      final file = result?.files.firstOrNull;
+      if (file == null || file.path == null || !mounted) return;
+
+      final extension =
+          (file.extension ?? file.path!.split('.').last).toLowerCase();
+      final error =
+          !_railwireImageTypes.contains(extension)
+              ? l10n.railwireTicketImageTypeError
+              : file.size > _railwireMaxImageBytes
+              ? l10n.railwireFileSizeMustBeLess
+              : null;
+      if (error != null) {
+        _dialogUtil.showCustomSnackbar(
+          content: error,
+          context: context,
+          isError: true,
+        );
+        return;
+      }
+
+      _selectedFiles
+        ..clear()
+        ..add(file);
+      _ticketBloc.add(const OnFileSelect());
+      _formKey.currentState?.validate();
+    } catch (e) {
+      if (mounted) {
+        _dialogUtil.showCustomSnackbar(
+          content: l10n.errorPickingFile(e.toString()),
+          context: context,
+          isError: true,
+        );
+      }
+    }
+  }
+
   Future<void> _pickFile() async {
+    if (ApiUrls.isRailwire) return _pickRailwireImage();
     try {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -853,7 +901,10 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
                             );
                           },
                         ),
-                        if (_selectedSubject != null &&
+                        // RailWire has no resolution time (the old app
+                        // showed none), so it skips this box.
+                        if (!ApiUrls.isRailwire &&
+                            _selectedSubject != null &&
                             _selectedSubject!.name.toLowerCase() !=
                                 'others') ...[
                           SizedBox(height: 16.h),
@@ -1150,7 +1201,10 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
                                     AttachmentUploadField(
                                       label: l10n.attachments,
                                       onTap: _pickFile,
-                                      isMandatory: true,
+                                      // Optional for RailWire, as in the
+                                      // old app.
+                                      isMandatory: !ApiUrls.isRailwire,
+                                      railwireSupported: true,
                                     ),
                                     if (state.hasError)
                                       Padding(
@@ -1205,7 +1259,9 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
 
                         // File Format Instructions
                         Text(
-                          l10n.ticketFileInstructions,
+                          ApiUrls.isRailwire
+                              ? l10n.railwireTicketImageInstructions
+                              : l10n.ticketFileInstructions,
                           style: const TextStyle(
                             color: AppColor.kTextFiledPlaceholderColor,
                             fontSize: 12,

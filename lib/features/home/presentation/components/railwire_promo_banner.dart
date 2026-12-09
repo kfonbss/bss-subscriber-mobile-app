@@ -2,10 +2,11 @@ import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/features/home/data/repository/railwire_banner_repository.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:kfon_subscriber/features/home/presentation/components/railwire_banner_viewer.dart';
 
 /// RailWire's Home banners from `imagelogo`. Shows [fallback] while loading and
-/// when there are no banners.
+/// when there are no banners. Tapping one opens it full screen
+/// ([RailwireBannerViewer]), as the old RailWire app.
 class RailwirePromoBanner extends StatefulWidget {
   final Widget fallback;
 
@@ -21,12 +22,6 @@ class _RailwirePromoBannerState extends State<RailwirePromoBanner> {
   late final Future<List<RailwireBanner>> _banners =
       RailwireBannerRepository.homeBanners();
   int _current = 0;
-
-  Future<void> _open(RailwireBanner banner) async {
-    final uri = Uri.tryParse(banner.redirectLink);
-    if (uri == null || !uri.isScheme('http') && !uri.isScheme('https')) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +53,12 @@ class _RailwirePromoBannerState extends State<RailwirePromoBanner> {
                     itemBuilder:
                         (context, index, _) => _BannerImage(
                           banner: banners[index],
-                          onTap: () => _open(banners[index]),
+                          onTap:
+                              () => RailwireBannerViewer.open(
+                                context,
+                                banners: banners,
+                                initialIndex: index,
+                              ),
                         ),
                   ),
                   if (banners.length > 1)
@@ -87,7 +87,7 @@ class _BannerImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: banner.redirectLink.isEmpty ? null : onTap,
+      onTap: onTap,
       child: Image.network(
         banner.imageUrl,
         fit: BoxFit.cover,

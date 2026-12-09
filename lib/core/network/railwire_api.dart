@@ -69,11 +69,14 @@ class RailwireApi {
   /// `{STATUS, data: {status, Message}}` response. A failure can be
   /// `{STATUS: false, msg}` or a false `data.status`. Some APIs have no `data`,
   /// so their payload is the response itself. [sensitive] keeps the body (e.g.
-  /// a password) out of the request log.
+  /// a password) out of the request log. [topStatusOnly] trusts `STATUS`
+  /// alone and ignores `data.status`, as the old RailWire app did for every
+  /// call.
   static Future<Either<Failure, Map<String, dynamic>>> post(
     String url,
     Map<String, dynamic> Function(RailwireSession session) body, {
     bool sensitive = false,
+    bool topStatusOnly = false,
   }) async {
     try {
       final session = await RailwireSession.current();
@@ -86,7 +89,7 @@ class RailwireApi {
         data: body(session),
         sensitive: sensitive,
       );
-      return _data(json);
+      return _data(json, topStatusOnly: topStatusOnly);
     } catch (e) {
       return Left(APIResponse.fromError(e).failure);
     }
@@ -117,8 +120,9 @@ class RailwireApi {
   }
 
   static Either<Failure, Map<String, dynamic>> _data(
-    Map<String, dynamic> json,
-  ) {
+    Map<String, dynamic> json, {
+    bool topStatusOnly = false,
+  }) {
     if (json['STATUS'] != true) return Left(_failure(json['msg']));
 
     final data = json['data'];
@@ -126,12 +130,20 @@ class RailwireApi {
     if (data is! Map<String, dynamic>) {
       return Left(ServerFailure(appL10n.invalidResponse));
     }
-    if (data['status'] != true) return Left(_failure(data['Message']));
+    if (!topStatusOnly && data['status'] != true) {
+      return Left(_failure(data['Message']));
+    }
     return Right(data);
   }
 
   static Failure _failure(dynamic message) {
     final text = message?.toString() ?? '';
-    return ServerFailure(text.isNotEmpty ? text : appL10n.somethingWentWrong);
+    return RailwireRefused(text.isNotEmpty ? text : appL10n.somethingWentWrong);
   }
+}
+
+/// RailWire answered and refused the call (`STATUS: false` or a false
+/// `data.status`), unlike a network error or an HTTP error.
+class RailwireRefused extends ServerFailure {
+  const RailwireRefused(super.message);
 }

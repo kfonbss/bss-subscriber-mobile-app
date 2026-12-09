@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
 import 'package:kfon_subscriber/core/util/pdf_downloader/pdf_preview_and_download.dart';
@@ -125,7 +126,7 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
                 final invoice = state.invoices[index];
                 return _InvoiceCard(
                   invoiceNo: invoice.invoiceNo,
-                  amount: invoice.amount.toStringAsFixed(2),
+                  amount: invoice.amount.rupees,
                   date: invoice.invoiceDate,
                   onDownload:
                       invoice.fileId.isEmpty
@@ -290,7 +291,7 @@ class _InvoiceCard extends StatelessWidget {
                   text: TextSpan(
                     children: [
                       TextSpan(text: l10n.amountLabel, style: _labelStyle),
-                      TextSpan(text: '₹ $amount', style: _valueStyle),
+                      TextSpan(text: amount, style: _valueStyle),
                     ],
                   ),
                 ),

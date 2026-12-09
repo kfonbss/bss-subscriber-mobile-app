@@ -26,10 +26,12 @@ class RailwirePackageDetailsRepositoryImp extends PackageDetailsRepository {
         packageId: package.packageId,
         packageName: package.packageName,
         speedMbps: 0,
-        packageType: '',
+        packageType: package.planType,
         daysLeft: package.daysLeft,
         activeUntil: package.activeUntil,
-        renewalFee: 0,
+        // The amount paid for the current plan (currentpackage's
+        // recharge_amount); 0 when there's none, and the card hides it.
+        renewalFee: package.lastRecharge?.amount ?? 0,
         totalPackageCount: 0,
         availableVolumeGb: usage.availableVolumeGb,
         totalVolumeGb: usage.totalVolumeGb,

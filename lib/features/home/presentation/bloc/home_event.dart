@@ -10,10 +10,15 @@ abstract class HomeEvent extends Equatable {
 class GetHomeData extends HomeEvent {
   final bool loadPackage;
 
-  const GetHomeData({required this.loadPackage});
+  /// Show Home's shimmer instead of the old values until the new data
+  /// arrives, e.g. after a RailWire payment changed them. Off by default, so
+  /// a refresh keeps the current content on screen.
+  final bool showLoader;
+
+  const GetHomeData({required this.loadPackage, this.showLoader = false});
 
   @override
-  List<Object?> get props => [loadPackage];
+  List<Object?> get props => [loadPackage, showLoader];
 }
 
 class GetPlans extends HomeEvent {

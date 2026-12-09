@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kfon_subscriber/features/change_plan/data/models/railwire_package_change_model.dart';
+import 'package:kfon_subscriber/features/change_plan/package_entity_mapper.dart';
 
 void main() {
   final model = RailwirePackageChangeModel.fromJson({
@@ -57,5 +58,22 @@ void main() {
     expect(screen.content.single.packageId, '104979');
     expect(screen.content.single.price, 888.8);
     expect(screen.last, isTrue);
+  });
+
+  // Regression: the Change plan screen's Proceed crashed with "Null check
+  // operator used on a null value" because RailWire plans had no packageType.
+  test('a Change plan screen plan opens the plan change page', () {
+    final plan =
+        RailwirePackageChangeModel.paginatedPage(
+          model.plans,
+          0,
+          1,
+        ).content.single;
+
+    final info = plan.toPackageInfoEntity();
+
+    expect(info.id, '105052');
+    expect(info.packageName, '50Mbps Unlimited');
+    expect(info.renewalFee, 1599.2);
   });
 }

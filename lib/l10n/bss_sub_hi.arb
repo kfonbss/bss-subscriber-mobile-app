@@ -174,14 +174,14 @@
   "servicesOffered": "प्रदत्त सेवाएं",
   "activePackageTitle": "सक्रिय पैकेज",
   "activeAddOns": "सक्रिय ऐड-ऑन",
-  "addonServiceTitle": "+{serviceTypeName}   ₹{amount}",
+  "addonServiceTitle": "+{serviceTypeName}   {amount}",
   "@addonServiceTitle": {
     "placeholders": {
       "serviceTypeName": {
         "type": "String"
       },
       "amount": {
-        "type": "double"
+        "type": "String"
       }
     }
   },
@@ -571,7 +571,7 @@
   "topUpSuccessMessage": "धन्यवाद। आपका भुगतान सफलतापूर्वक प्राप्त हो गया है।",
   "topUpNote": "नोट: भुगतान 3 कार्य दिवसों के भीतर आपके खाते में जमा कर दिया जाएगा",
   "topUpFailed": "टॉप-अप विफल",
-  "topUpFailedMessage": "आपका ₹{amount} का रिचार्ज पूरा नहीं हो सका।",
+  "topUpFailedMessage": "आपका {amount} का रिचार्ज पूरा नहीं हो सका।",
   "@topUpFailedMessage": {
     "placeholders": {
       "amount": {
@@ -604,7 +604,7 @@
   "noPackagesAvailable": "कोई पैकेज उपलब्ध नहीं है",
   "payNow": "अभी भुगतान करें",
   "rechargeSuccessful": "रिचार्ज सफल!",
-  "rechargeSuccessMessage": "आपका ₹{amount} का रिचार्ज सफलतापूर्वक पूरा हो गया है।",
+  "rechargeSuccessMessage": "आपका {amount} का रिचार्ज सफलतापूर्वक पूरा हो गया है।",
   "@rechargeSuccessMessage": {
     "placeholders": {
       "amount": {
@@ -621,7 +621,7 @@
     }
   },
   "rechargeFailed": "रिचार्ज विफल रहा",
-  "rechargeFailedMessage": "आपका ₹{amount} का रिचार्ज पूरा नहीं हो सका।",
+  "rechargeFailedMessage": "आपका {amount} का रिचार्ज पूरा नहीं हो सका।",
   "@rechargeFailedMessage": {
     "placeholders": {
       "amount": {
@@ -1190,9 +1190,23 @@
   },
   "failedToLoadPreview": "पूर्वावलोकन लोड करने में विफल",
   "noAccessContactSupport": "आपको इस ऐप तक पहुंच प्राप्त नहीं है। कृपया सहायता टीम से संपर्क करें।",
-  "accountBelongsToAnotherCircle": "यह खाता किसी अन्य सर्कल का है। कृपया अपना सर्कल चुनकर पुनः प्रयास करें।",
   "noRegisteredMobileNumber": "इस खाते के लिए कोई मोबाइल नंबर पंजीकृत नहीं है। कृपया सहायता टीम से संपर्क करें।",
   "paymentNotConfirmed": "भुगतान की स्थिति अभी पुष्टि नहीं हो सकी। यदि राशि कट गई है, तो कुछ मिनट बाद लेन-देन देखें।",
+  "previousPaymentPending": "आपका पिछला भुगतान अभी प्रोसेस हो रहा है। दोबारा भुगतान करने से पहले कुछ मिनट बाद लेन-देन देखें।",
+  "checkStatus": "स्थिति जांचें",
+  "paymentStatusUpdated": "भुगतान की स्थिति अपडेट हो गई है।",
+  "paymentStillProcessing": "आपका भुगतान अभी प्रोसेस हो रहा है। कृपया कुछ समय बाद फिर से जांचें।",
+  "orderNumberNotFound": "ऑर्डर नंबर नहीं मिला।",
+  "paymentStatusCheckFailed": "भुगतान की स्थिति नहीं जांची जा सकी। कृपया फिर से प्रयास करें।",
+  "rechargeNotAvailable": "रिचार्ज अभी उपलब्ध नहीं है।",
+  "rechargeDetailsLoadFailed": "रिचार्ज विवरण लोड नहीं हो सका। कृपया फिर से प्रयास करें।",
+  "rechargeNotAvailableYet": "रिचार्ज अभी उपलब्ध नहीं है",
+  "previousPaymentProcessingCheckStatus": "आपका पिछला भुगतान प्रोसेस हो रहा है। इसे अपडेट करने के लिए स्थिति जांचें पर टैप करें।",
+  "paymentInProgressTitle": "भुगतान प्रगति पर है",
+  "paymentInProgressMessage": "यदि आप अभी वापस जाते हैं, तो आपका भुगतान पूरा नहीं हो सकता। क्या आप वापस जाना चाहते हैं?",
+  "stay": "रुकें",
+  "rechargeSuccessPlanUpdated": "रिचार्ज सफल रहा। आपका प्लान अपडेट हो गया है।",
+  "paymentProcessingOpenRecharge": "आपका भुगतान प्रोसेस हो रहा है। इसे अपडेट करने के लिए रिचार्ज खोलें और स्थिति जांचें पर टैप करें।",
   "currentPasswordIncorrect": "वर्तमान पासवर्ड गलत है।",
   "changePlanPaymentUnavailable": "प्लान बदलाव का भुगतान केवल आपके बैलेंस से हो सकता है। वॉलेट चुनें, या बैलेंस कम होने पर सहायता टीम से संपर्क करें।",
   "invalidResponse": "अमान्य प्रतिक्रिया",
@@ -1257,5 +1271,63 @@
   "reason": "कारण",
   "enterReason": "कारण दर्ज करें",
   "pleaseEnterReason": "कृपया कारण दर्ज करें",
-  "done": "हो गया"
+  "done": "हो गया",
+  "planChangeDetails": "प्लान बदलने का विवरण",
+  "newPlan": "नया प्लान",
+  "currentBalance": "वर्तमान बैलेंस",
+  "advanceBalance": "अग्रिम बैलेंस",
+  "currentValidity": "वर्तमान वैधता",
+  "newValidity": "नई वैधता",
+  "agreeToPlanChange": "मैं इस प्लान और इसकी वैधता में बदलाव के लिए सहमत हूँ",
+  "confirmPlanChange": "प्लान बदलने की पुष्टि करें",
+  "planChangedSuccessfully": "आपका प्लान सफलतापूर्वक बदल दिया गया है।",
+  "planNoLongerAvailable": "यह प्लान अब उपलब्ध नहीं है। कृपया कोई दूसरा प्लान चुनें।",
+  "agreeToPlanChangeOnly": "मैं इस प्लान में बदलाव के लिए सहमत हूँ",
+  "planChangeExpiredNote": "आपका वर्तमान प्लान समाप्त हो गया है। बदलाव के बाद, नया प्लान सक्रिय करने के लिए रिचार्ज करें।",
+  "railwireCallTollFree": "टोल फ्री पर कॉल करें",
+  "railwireStillNotResolved": "अभी भी समाधान नहीं हुआ?",
+  "railwireAppellateHint": "अपीलीय प्राधिकारी को लिखें या कॉल करें।",
+  "railwireTicketImageInstructions": "*आप JPG, JPEG या PNG फ़ॉर्मेट में एक छवि संलग्न कर सकते हैं। अधिकतम फ़ाइल आकार 2MB है।",
+  "railwireTicketImageTypeError": "कृपया JPG, JPEG या PNG छवि चुनें।",
+  "imagePreview": "छवि पूर्वावलोकन",
+  "railwireFileSizeMustBeLess": "फ़ाइल का आकार 2MB से कम होना चाहिए",
+  "railwireSelfCareTitle": "सेल्फ केयर",
+  "railwireResetRouter": "राउटर कैसे रीसेट करें",
+  "railwireClearSession": "अपना सत्र साफ़ करें",
+  "railwireTollFreeHelpline": "टोल फ्री हेल्पलाइन",
+  "railwireResetGuideTitle": "अपना वाई-फाई राउटर कैसे रीसेट करें",
+  "railwireResetGuideIntro": "अपने वाई-फाई राउटर को रीसेट करने से कनेक्टिविटी की समस्याएँ हल हो सकती हैं और मूल सेटिंग्स वापस आ सकती हैं। यह रही गाइड:",
+  "railwireHardResetTitle": "1. हार्ड रीसेट:",
+  "railwireHardResetPurpose": "उद्देश्य: भूले हुए पासवर्ड या नए सिरे से शुरुआत।",
+  "railwireHardResetSteps": "चरण: राउटर चालू करें, रीसेट बटन (पीछे या नीचे) को 30 सेकंड तक दबाकर रखें, छोड़ें और राउटर के रीबूट होने की प्रतीक्षा करें।",
+  "railwirePowerCycleTitle": "2. पावर साइकलिंग:",
+  "railwirePowerCyclePurpose": "उद्देश्य: सेटिंग्स मिटाए बिना ओवरहीटिंग या मेमोरी जैसी गड़बड़ियाँ ठीक करता है।",
+  "railwirePowerCycleSteps": "चरण: राउटर बंद करें, यदि लागू हो तो बैटरी निकालें, कुछ सेकंड प्रतीक्षा करें, फिर बिजली दोबारा जोड़ें।",
+  "railwireSoftResetTitle": "3. सॉफ्ट रीसेट:",
+  "railwireSoftResetPurpose": "उद्देश्य: राउटर को रीबूट किए बिना कनेक्टिविटी की समस्या दूर करता है।",
+  "railwireSoftResetSteps": "चरण: राउटर को मॉडेम से जोड़ने वाली केबल निकालें, कुछ सेकंड प्रतीक्षा करें, फिर दोबारा जोड़ें। वैकल्पिक रूप से, फ़ैक्टरी सेटिंग्स वापस लाने या सुरक्षा रीसेट करने के लिए राउटर कंसोल का उपयोग करें।",
+  "railwireFactoryResetTitle": "फ़ैक्टरी रीसेट कब करें",
+  "railwireFactoryResetContent": "फ़ैक्टरी रीसेट सभी कस्टम सेटिंग्स मिटा देता है और राउटर को डिफ़ॉल्ट पर लौटा देता है। यह खराबी या मैलवेयर में उपयोगी है, लेकिन रीबूट या फ़र्मवेयर अपडेट जैसे आसान उपायों के बाद ही इसे अंतिम विकल्प के रूप में करना चाहिए। अपनी निजी जानकारी की सुरक्षा के लिए राउटर बेचने या हटाने से पहले हमेशा फ़ैक्टरी रीसेट करें।",
+  "railwireUsageSession": "उपयोग सत्र",
+  "railwireSessionActive": "सक्रिय",
+  "railwireSessionStartTime": "प्रारंभ समय",
+  "railwireSessionEndTime": "समाप्ति समय",
+  "railwireSessionUpload": "अपलोड",
+  "railwireSessionDownload": "डाउनलोड",
+  "railwireSessionMac": "MAC",
+  "railwireSessionFramedIp": "Framed-IP",
+  "railwireSessionFramedIpv6": "Framed-IPv6",
+  "railwireSessionFramedIpv6Delegated": "Framed-IPv6 Delegated",
+  "railwireSessionId": "सत्र आईडी",
+  "railwireSessionNasIp": "NAS IP",
+  "railwireSessionNasPort": "NAS पोर्ट",
+  "railwireEndSession": "सत्र समाप्त करें",
+  "railwireEndSessionConfirmTitle": "यह सत्र समाप्त करें?",
+  "railwireEndSessionConfirmBody": "आपका इंटरनेट कनेक्शन डिस्कनेक्ट हो जाएगा। आपका राउटर नए सत्र के साथ फिर से जुड़ जाएगा।",
+  "railwireNoSessions": "कोई सत्र नहीं मिला",
+  "railwireAboutUs": "हमारे बारे में",
+  "railwireAppNameLabel": "ऐप का नाम",
+  "railwireAppNameValue": "RailWire Subscriber",
+  "railwireWebsiteLabel": "वेबसाइट",
+  "railwireViewTermsAndPrivacy": "शर्तें और गोपनीयता देखें"
 }

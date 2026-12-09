@@ -15,6 +15,7 @@ class AttachmentUploadField extends StatelessWidget {
     required this.onTap,
     this.height = 66,
     this.isMandatory = false,
+    this.railwireSupported = false,
     this.value,
     this.validator,
   });
@@ -23,6 +24,10 @@ class AttachmentUploadField extends StatelessWidget {
   final VoidCallback onTap;
   final double height;
   final bool isMandatory;
+
+  /// RailWire has an API for this field, so it isn't blocked with "New API
+  /// needed". No effect when [ApiUrls.isRailwire] is false.
+  final bool railwireSupported;
   final String? value;
   final FormFieldValidator<String>? validator;
 
@@ -54,7 +59,9 @@ class AttachmentUploadField extends StatelessWidget {
             SizedBox(height: 8.h),
             GestureDetector(
               onTap: () {
-                if (RailwireNewApi.blocked(context)) return;
+                if (!railwireSupported && RailwireNewApi.blocked(context)) {
+                  return;
+                }
                 onTap();
               },
               child: Container(

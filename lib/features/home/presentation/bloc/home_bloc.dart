@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
+import 'package:kfon_subscriber/core/error/failure.dart';
 import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/params/get_all_packages_parms.dart';
 import 'package:kfon_subscriber/features/home/domain/repository/home_repository.dart';
@@ -17,12 +19,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     GetHomeData event,
     Emitter<HomeState> emit,
   ) async {
-    emit(const HomeLoading());
+    emit(HomeLoading(showLoader: event.showLoader));
     try {
       final result = await repository.getHomePageData();
       await result.fold(
-        (failure) async =>
-            emit(GetDataFailure(errorMessage: failure.toString())),
+        (failure) async => emit(
+          GetDataFailure(
+            errorMessage: failure.toString(),
+            sessionExpired: ApiUrls.isRailwire && failure is AuthFailure,
+          ),
+        ),
         (homeEntity) async {
           await PreferenceUtils.setUserDetails(
             userId: homeEntity.subscriberId,

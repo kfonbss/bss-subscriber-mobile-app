@@ -99,6 +99,7 @@ class DiscountBloc extends Bloc<DiscountEvent, DiscountState> {
           paymentMode: null,
           referral: event.referral,
           referralCode: event.referralCode,
+          isRenewal: event.isRenewal,
         ),
       ];
       final result = await repository.getSubscriberDiscounts(request);

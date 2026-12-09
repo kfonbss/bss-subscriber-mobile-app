@@ -37,14 +37,26 @@ class RechargeChangePlanRedirectEntity extends Equatable {
   final Map<String, String> params;
   final String? orderId;
 
+  /// Extra checkout options passed to an SDK as they are, e.g. RailWire's
+  /// Razorpay `notes` and `prefill`. Empty for other gateways.
+  final Map<String, dynamic> options;
+
   const RechargeChangePlanRedirectEntity({
     required this.type,
     required this.actionUrl,
     required this.method,
     required this.params,
     this.orderId,
+    this.options = const {},
   });
 
   @override
-  List<Object?> get props => [type, actionUrl, method, params, orderId];
+  List<Object?> get props => [
+    type,
+    actionUrl,
+    method,
+    params,
+    orderId,
+    options,
+  ];
 }

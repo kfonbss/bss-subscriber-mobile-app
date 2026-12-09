@@ -283,8 +283,8 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
   String get activeAddOns => 'Active Add-ons';
 
   @override
-  String addonServiceTitle(String serviceTypeName, double amount) {
-    return '+$serviceTypeName   ₹$amount';
+  String addonServiceTitle(String serviceTypeName, String amount) {
+    return '+$serviceTypeName   $amount';
   }
 
   @override
@@ -1176,7 +1176,7 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String topUpFailedMessage(String amount) {
-    return 'Your recharge of ₹$amount could not be completed.';
+    return 'Your recharge of $amount could not be completed.';
   }
 
   @override
@@ -1239,7 +1239,7 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String rechargeSuccessMessage(String amount) {
-    return 'Your recharge of ₹$amount has been completed successfully.';
+    return 'Your recharge of $amount has been completed successfully.';
   }
 
   @override
@@ -1252,7 +1252,7 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String rechargeFailedMessage(String amount) {
-    return 'Your recharge of ₹$amount could not be completed.';
+    return 'Your recharge of $amount could not be completed.';
   }
 
   @override
@@ -1914,7 +1914,7 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String insufficientWalletBalance(String amount) {
-    return 'Insufficient wallet balance. ₹$amount will be charged online. Please select an online payment method also.';
+    return 'Insufficient wallet balance. $amount will be charged online. Please select an online payment method also.';
   }
 
   @override
@@ -2604,16 +2604,65 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
       'You do not have access to this app. Please contact support.';
 
   @override
-  String get accountBelongsToAnotherCircle =>
-      'This account belongs to a different circle. Please select your circle and try again.';
-
-  @override
   String get noRegisteredMobileNumber =>
       'No mobile number is registered for this account. Please contact support.';
 
   @override
   String get paymentNotConfirmed =>
       'the payment status could not be confirmed yet. If money was debited, please check Transactions after a few minutes.';
+
+  @override
+  String get previousPaymentPending =>
+      'your previous payment is still being processed. Please check Transactions after a few minutes before paying again.';
+
+  @override
+  String get checkStatus => 'Check Status';
+
+  @override
+  String get paymentStatusUpdated => 'Payment status updated.';
+
+  @override
+  String get paymentStillProcessing =>
+      'Your payment is still being processed. Please check again after some time.';
+
+  @override
+  String get orderNumberNotFound => 'Order number not found.';
+
+  @override
+  String get paymentStatusCheckFailed =>
+      'Unable to check the payment status. Please try again.';
+
+  @override
+  String get rechargeNotAvailable => 'Recharge is not available right now.';
+
+  @override
+  String get rechargeDetailsLoadFailed =>
+      'Couldn\'t load recharge details. Please try again.';
+
+  @override
+  String get rechargeNotAvailableYet => 'Recharge not available yet';
+
+  @override
+  String get previousPaymentProcessingCheckStatus =>
+      'Your previous payment is being processed. Tap Check Status to update it.';
+
+  @override
+  String get paymentInProgressTitle => 'Payment in progress';
+
+  @override
+  String get paymentInProgressMessage =>
+      'If you go back now, your payment may not complete. Do you want to go back?';
+
+  @override
+  String get stay => 'Stay';
+
+  @override
+  String get rechargeSuccessPlanUpdated =>
+      'Recharge successful. Your plan has been updated.';
+
+  @override
+  String get paymentProcessingOpenRecharge =>
+      'Your payment is being processed. Open Recharge and tap Check Status to update it.';
 
   @override
   String get currentPasswordIncorrect => 'Current password is incorrect.';
@@ -2837,4 +2886,194 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String get done => 'Done';
+
+  @override
+  String get planChangeDetails => 'Plan Change Details';
+
+  @override
+  String get newPlan => 'New Plan';
+
+  @override
+  String get currentBalance => 'Current Balance';
+
+  @override
+  String get advanceBalance => 'Advance Balance';
+
+  @override
+  String get currentValidity => 'Current Validity';
+
+  @override
+  String get newValidity => 'New Validity';
+
+  @override
+  String get agreeToPlanChange =>
+      'I agree to change to this plan and its validity';
+
+  @override
+  String get confirmPlanChange => 'Confirm Plan Change';
+
+  @override
+  String get planChangedSuccessfully =>
+      'Your plan has been changed successfully.';
+
+  @override
+  String get planNoLongerAvailable =>
+      'This plan is no longer available. Please choose another plan.';
+
+  @override
+  String get agreeToPlanChangeOnly => 'I agree to change to this plan';
+
+  @override
+  String get planChangeExpiredNote =>
+      'Your current plan has expired. After the change, recharge to activate the new plan.';
+
+  @override
+  String get railwireCallTollFree => 'Call Toll Free';
+
+  @override
+  String get railwireStillNotResolved => 'Still not resolved?';
+
+  @override
+  String get railwireAppellateHint =>
+      'Write to or call the Appellate Authority.';
+
+  @override
+  String get railwireTicketImageInstructions =>
+      '*You can attach one image in JPG, JPEG or PNG format. The maximum allowed file size is 2MB.';
+
+  @override
+  String get railwireTicketImageTypeError =>
+      'Please select a JPG, JPEG or PNG image.';
+
+  @override
+  String get imagePreview => 'Image Preview';
+
+  @override
+  String get railwireFileSizeMustBeLess => 'File size must be less than 2MB';
+
+  @override
+  String get railwireSelfCareTitle => 'Self Care';
+
+  @override
+  String get railwireResetRouter => 'How to reset router';
+
+  @override
+  String get railwireClearSession => 'Clear your session';
+
+  @override
+  String get railwireTollFreeHelpline => 'Toll free helpline';
+
+  @override
+  String get railwireResetGuideTitle => 'How to Reset Your Wi-Fi Router';
+
+  @override
+  String get railwireResetGuideIntro =>
+      'Resetting your Wi-Fi router can resolve connectivity issues and restore original settings. Here\'s a guide:';
+
+  @override
+  String get railwireHardResetTitle => '1. Hard Reset:';
+
+  @override
+  String get railwireHardResetPurpose =>
+      'Purpose: Forgotten passwords or starting fresh.';
+
+  @override
+  String get railwireHardResetSteps =>
+      'Steps: Turn on the router, press and hold the reset button (back or bottom) for 30 seconds, release and wait for the router to reboot.';
+
+  @override
+  String get railwirePowerCycleTitle => '2. Power Cycling:';
+
+  @override
+  String get railwirePowerCyclePurpose =>
+      'Purpose: Fixes glitches like overheating or memory issues without erasing settings.';
+
+  @override
+  String get railwirePowerCycleSteps =>
+      'Steps: Turn off the router, remove the battery if applicable, wait a few seconds, then reconnect power.';
+
+  @override
+  String get railwireSoftResetTitle => '3. Soft Reset:';
+
+  @override
+  String get railwireSoftResetPurpose =>
+      'Purpose: Troubleshoots connectivity without rebooting the router.';
+
+  @override
+  String get railwireSoftResetSteps =>
+      'Steps: Unplug the cable connecting the router to the modem, wait a few seconds, then reconnect. Alternatively, use the router console to restore factory settings or reset security.';
+
+  @override
+  String get railwireFactoryResetTitle => 'When to Perform a Factory Reset';
+
+  @override
+  String get railwireFactoryResetContent =>
+      'A factory reset wipes all custom settings and restores the router to default. It\'s useful for malfunctions or malware but should be a last resort after simpler fixes like a reboot or firmware update. Always perform a factory reset before selling or disposing of your router to protect your private information.';
+
+  @override
+  String get railwireUsageSession => 'Usage Session';
+
+  @override
+  String get railwireSessionActive => 'Active';
+
+  @override
+  String get railwireSessionStartTime => 'Start Time';
+
+  @override
+  String get railwireSessionEndTime => 'End Time';
+
+  @override
+  String get railwireSessionUpload => 'Upload';
+
+  @override
+  String get railwireSessionDownload => 'Download';
+
+  @override
+  String get railwireSessionMac => 'MAC';
+
+  @override
+  String get railwireSessionFramedIp => 'Framed-IP';
+
+  @override
+  String get railwireSessionFramedIpv6 => 'Framed-IPv6';
+
+  @override
+  String get railwireSessionFramedIpv6Delegated => 'Framed-IPv6 Delegated';
+
+  @override
+  String get railwireSessionId => 'Session ID';
+
+  @override
+  String get railwireSessionNasIp => 'NAS IP';
+
+  @override
+  String get railwireSessionNasPort => 'NAS Port';
+
+  @override
+  String get railwireEndSession => 'End Session';
+
+  @override
+  String get railwireEndSessionConfirmTitle => 'End this session?';
+
+  @override
+  String get railwireEndSessionConfirmBody =>
+      'Your internet connection will be disconnected. Your router will connect again with a new session.';
+
+  @override
+  String get railwireNoSessions => 'No sessions found';
+
+  @override
+  String get railwireAboutUs => 'About us';
+
+  @override
+  String get railwireAppNameLabel => 'App Name';
+
+  @override
+  String get railwireAppNameValue => 'RailWire Subscriber';
+
+  @override
+  String get railwireWebsiteLabel => 'Website';
+
+  @override
+  String get railwireViewTermsAndPrivacy => 'View Terms and Privacy';
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/routes/app_routes.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
@@ -213,24 +214,26 @@ class _ProfilePageState extends State<ProfilePage> {
                     AppRoutes.accountInformationPage,
                   ),
             ),
-            _ProfileListItem(
-              image: AppAssets.securitySettings,
-              label: l10n.securitySettings,
-              decoration: _listItemDecoration,
-              onTap:
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder:
-                          (context) => SecuritySettingsPage(
-                            types: [
-                              PasswordChangeEnum.bss,
-                              PasswordChangeEnum.internet,
-                            ],
-                          ),
+            // RailWire doesn't show Security Settings.
+            if (!ApiUrls.isRailwire)
+              _ProfileListItem(
+                image: AppAssets.securitySettings,
+                label: l10n.securitySettings,
+                decoration: _listItemDecoration,
+                onTap:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder:
+                            (context) => SecuritySettingsPage(
+                              types: [
+                                PasswordChangeEnum.bss,
+                                PasswordChangeEnum.internet,
+                              ],
+                            ),
+                      ),
                     ),
-                  ),
-            ),
+              ),
             _ProfileListItem(
               image: AppAssets.myTickets,
               label: l10n.myTickets,
@@ -243,21 +246,24 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
             ),
-            _ProfileListItem(
-              image: AppAssets.myRechargesIcon,
-              label: l10n.futureRecharges,
-              decoration: _listItemDecoration,
-              onTap:
-                  () =>
-                      RailwireNewApi.blocked(context)
-                          ? null
-                          : Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const FutureRechargePage(),
+            // RailWire has no future recharges.
+            if (!ApiUrls.isRailwire)
+              _ProfileListItem(
+                image: AppAssets.myRechargesIcon,
+                label: l10n.futureRecharges,
+                decoration: _listItemDecoration,
+                onTap:
+                    () =>
+                        RailwireNewApi.blocked(context)
+                            ? null
+                            : Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (context) => const FutureRechargePage(),
+                              ),
                             ),
-                          ),
-            ),
+              ),
             _ProfileListItem(
               image: AppAssets.settings,
               label: l10n.settings,

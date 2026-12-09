@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
+import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/core/constant/app_assets.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/pdf_downloader/pdf_preview_and_download.dart';
@@ -182,7 +184,7 @@ class _TransactionHistoryViewState extends State<_TransactionHistoryView> {
                       return _TransactionCard(
                         bssNo: txn.bssNo,
                         txnReference: txn.txnReference,
-                        amount: txn.amount.toStringAsFixed(0),
+                        amount: txn.amount.rupees,
                         packageName: txn.packageName,
                         expiryDate: txn.expiryDate,
                         status: txn.status,
@@ -993,6 +995,45 @@ class _TransactionCard extends StatelessWidget {
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
+  /// RailWire only: Paid On | Status | Payment Gateway.
+  Widget _railwireInfoRow(BssSubLocalizations l10n) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        flex: 3,
+        child: _LabelValue(
+          small: true,
+          label: l10n.paidOn,
+          value:
+              DateTime.tryParse(paidOn) != null
+                  ? DateFormat(
+                    'yyyy-MM-dd HH:mm:ss',
+                  ).format(DateTime.parse(paidOn))
+                  : paidOn,
+        ),
+      ),
+      SizedBox(width: 8.w),
+      Expanded(
+        flex: 2,
+        child: _LabelValue(
+          small: true,
+          label: l10n.status,
+          value: status,
+          valueColor: _statusColor,
+        ),
+      ),
+      SizedBox(width: 8.w),
+      Expanded(
+        flex: 2,
+        child: _LabelValue(
+          small: true,
+          label: l10n.paymentGateway,
+          value: paymentGateway,
+        ),
+      ),
+    ],
+  );
+
   Color get _statusColor {
     switch (status.toLowerCase()) {
       case 'success':
@@ -1023,7 +1064,10 @@ class _TransactionCard extends StatelessWidget {
             children: [
               SizedBox(
                 width: 109.w,
-                child: _LabelValue(label: l10n.appNo(AppBrand.appName), value: bssNo),
+                child: _LabelValue(
+                  label: l10n.appNo(AppBrand.appName),
+                  value: bssNo,
+                ),
               ),
               SizedBox(width: 24.w),
               Expanded(
@@ -1032,7 +1076,7 @@ class _TransactionCard extends StatelessWidget {
                   value: txnReference,
                 ),
               ),
-              Text('₹$amount', style: _amountStyle),
+              Text(amount, style: _amountStyle),
             ],
           ),
 
@@ -1043,86 +1087,90 @@ class _TransactionCard extends StatelessWidget {
             width: double.infinity,
             padding: EdgeInsets.all(12.w),
             decoration: _infoBgDecoration,
-            child: Column(
-              children: [
-                // Row 1: Package | Expiry Date | Status
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: _LabelValue(
-                        small: true,
-                        label: l10n.package,
-                        value: packageName,
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      flex: 2,
-                      child: _LabelValue(
-                        small: true,
-                        label: l10n.expireDate,
-                        value:
-                            DateTime.tryParse(expiryDate) != null
-                                ? DateFormat(
-                                  'dd MMM yyyy',
-                                ).format(DateTime.parse(expiryDate))
-                                : expiryDate,
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      flex: 2,
-                      child: _LabelValue(
-                        small: true,
-                        label: l10n.status,
-                        value: status,
-                        valueColor: _statusColor,
-                      ),
-                    ),
-                  ],
-                ),
+            // RailWire's recharge_history has no package, expiry or payer.
+            child:
+                ApiUrls.isRailwire
+                    ? _railwireInfoRow(l10n)
+                    : Column(
+                      children: [
+                        // Row 1: Package | Expiry Date | Status
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: _LabelValue(
+                                small: true,
+                                label: l10n.package,
+                                value: packageName,
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              flex: 2,
+                              child: _LabelValue(
+                                small: true,
+                                label: l10n.expireDate,
+                                value:
+                                    DateTime.tryParse(expiryDate) != null
+                                        ? DateFormat(
+                                          'dd MMM yyyy',
+                                        ).format(DateTime.parse(expiryDate))
+                                        : expiryDate,
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              flex: 2,
+                              child: _LabelValue(
+                                small: true,
+                                label: l10n.status,
+                                value: status,
+                                valueColor: _statusColor,
+                              ),
+                            ),
+                          ],
+                        ),
 
-                SizedBox(height: 10.h),
+                        SizedBox(height: 10.h),
 
-                // Row 2: Paid On | Paid By | Payment Gateway
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: _LabelValue(
-                        small: true,
-                        label: l10n.paidOn,
-                        value:
-                            DateTime.tryParse(paidOn) != null
-                                ? DateFormat(
-                                  'yyyy-MM-dd HH:mm:ss',
-                                ).format(DateTime.parse(paidOn))
-                                : paidOn,
-                      ),
+                        // Row 2: Paid On | Paid By | Payment Gateway
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: _LabelValue(
+                                small: true,
+                                label: l10n.paidOn,
+                                value:
+                                    DateTime.tryParse(paidOn) != null
+                                        ? DateFormat(
+                                          'yyyy-MM-dd HH:mm:ss',
+                                        ).format(DateTime.parse(paidOn))
+                                        : paidOn,
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              flex: 2,
+                              child: _LabelValue(
+                                small: true,
+                                label: l10n.paidBy,
+                                value: paidBy,
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              flex: 2,
+                              child: _LabelValue(
+                                small: true,
+                                label: l10n.paymentGateway,
+                                value: paymentGateway,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      flex: 2,
-                      child: _LabelValue(
-                        small: true,
-                        label: l10n.paidBy,
-                        value: paidBy,
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      flex: 2,
-                      child: _LabelValue(
-                        small: true,
-                        label: l10n.paymentGateway,
-                        value: paymentGateway,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
           ),
 
           SizedBox(height: 12.h),

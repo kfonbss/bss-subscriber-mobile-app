@@ -30,6 +30,7 @@ class RailwireTicketRepositoryImp extends TicketRepository {
   static const _attachmentLimitMessage = 'Only one attachment is supported';
   static const _imageExtensions = {'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'};
   static const _videoExtensions = {'mp4', 'mov', 'avi', 'mkv', '3gp'};
+  static const _documentExtensions = {'pdf', 'doc', 'docx', 'xls', 'xlsx'};
 
   @override
   Future<Either<Failure, List<TicketCategoryEntity>>> getCategories() async =>
@@ -94,6 +95,12 @@ class RailwireTicketRepositoryImp extends TicketRepository {
     String fileId,
   ) async => Left(RailwireApi.unavailable);
 
+  /// The old RailWire app sent names over 20 characters as their last 17
+  /// (e.g. `IMG_20261209_101530.jpg` → `261209_101530.jpg`); kept the same in
+  /// case the API limits its length.
+  static String attachmentName(String name) =>
+      name.length > 20 ? name.substring(name.length - 17) : name;
+
   @override
   Future<Either<Failure, SubmitTicketRespoEntity>> submitTicket(
     SubmitTicketReq params,
@@ -109,17 +116,22 @@ class RailwireTicketRepositoryImp extends TicketRepository {
 
     final encoded =
         attachment == null
-            ? ''
+            ? null
             : base64Encode(await File(attachment.path!).readAsBytes());
+    // As in the old app: the attachment fields are sent only with an image,
+    // and `STATUS` alone decides success (`data` may have no `status`).
     final result = await RailwireApi.post(
       ApiUrls.railwireCreateTicketURL,
       (session) => {
         ...session.byUsername,
         'subject': params.subjectId,
         'description': params.remarks,
-        'attachment': encoded,
-        'attachment_name': attachment?.name ?? '',
+        if (encoded != null) ...{
+          'attachment': encoded,
+          'attachment_name': attachmentName(attachment!.name),
+        },
       },
+      topStatusOnly: true,
     );
     return result.map((data) {
       // The new id is only in the text: "Ticket Created Successfully! Ticketid=25".
@@ -266,11 +278,19 @@ class RailwireTicketRepositoryImp extends TicketRepository {
 
   Future<TicketEntity> _toTicket(Map<String, dynamic> json) async {
     final id = json['ticketid']?.toString() ?? '';
-    final movements = await _movements(id);
+    final submitDate = DateTime.tryParse('${json['submit_date']}');
+    final movements = _withTicketImage(
+      await _movements(id),
+      url: _attachmentUrl(json['attachment']),
+      ticketId: id,
+      status: json['status']?.toString() ?? '',
+      createdBy: json['created_by']?.toString(),
+      submitDate: submitDate,
+    );
     return TicketEntity(
       uuid: id,
       ticketId: int.tryParse(id),
-      submitDate: DateTime.tryParse('${json['submit_date']}'),
+      submitDate: submitDate,
       dueDate: DateTime.tryParse('${json['due_date']}'),
       status: json['status']?.toString() ?? '',
       priority: json['priority']?.toString() ?? '',
@@ -288,6 +308,73 @@ class RailwireTicketRepositoryImp extends TicketRepository {
       rating: int.tryParse('${json['feedbackm']}'),
       ratingComment: json['feedbackcomment']?.toString(),
     );
+  }
+
+  /// The image sent with the ticket. Its URL is in the ticket list, as the
+  /// old app read it; null when there's none.
+  static String? _attachmentUrl(dynamic value) {
+    final url = value?.toString().trim() ?? '';
+    return url.isEmpty || url.toLowerCase() == 'null' ? null : url;
+  }
+
+  /// Puts the ticket's image [url] on its first message, so it opens from
+  /// that message's attachment icon. With no messages, it gets one of its
+  /// own (the ticket's creation). Nothing changes if a message has it.
+  static List<TicketMovementEntity> _withTicketImage(
+    List<TicketMovementEntity> movements, {
+    required String? url,
+    required String ticketId,
+    required String status,
+    required String? createdBy,
+    required DateTime? submitDate,
+  }) {
+    if (url == null) return movements;
+    final hasIt = movements.any(
+      (m) =>
+          m.imageUrl.contains(url) ||
+          m.videoUrl.contains(url) ||
+          m.documentUrl.contains(url),
+    );
+    if (hasIt) return movements;
+
+    if (movements.isEmpty) {
+      return [
+        TicketMovementEntity(
+          id: 'ticket-$ticketId',
+          status: status,
+          assignedFromName: createdBy,
+          createdDate: submitDate,
+          imageUrl: [url],
+        ),
+      ];
+    }
+
+    // The earliest message; one without a date counts as the latest.
+    var first = 0;
+    for (var i = 1; i < movements.length; i++) {
+      final date = movements[i].createdDate;
+      final best = movements[first].createdDate;
+      if (date != null && (best == null || date.isBefore(best))) first = i;
+    }
+    final m = movements[first];
+    return [...movements]
+      ..[first] = TicketMovementEntity(
+        id: m.id,
+        note: m.note,
+        status: m.status,
+        assignedToName: m.assignedToName,
+        assignedFromName: m.assignedFromName,
+        assignedFromDesignation: m.assignedFromDesignation,
+        assignedToSeatName: m.assignedToSeatName,
+        assignedFromSeatName: m.assignedFromSeatName,
+        createdDate: m.createdDate,
+        imageUrl: [url, ...m.imageUrl],
+        videoUrl: m.videoUrl,
+        documentUrl: m.documentUrl,
+        imageFileIds: m.imageFileIds,
+        videoFileIds: m.videoFileIds,
+        documentFileIds: m.documentFileIds,
+      );
   }
 
   /// A ticket stays usable in the list if only its comments can't be loaded.
@@ -309,8 +396,12 @@ class RailwireTicketRepositoryImp extends TicketRepository {
   TicketMovementEntity _toMovement(Map<String, dynamic> json) {
     final attachment = json['attachment']?.toString() ?? '';
     final extension = attachment.split('.').last.toLowerCase();
-    final isImage = _imageExtensions.contains(extension);
     final isVideo = _videoExtensions.contains(extension);
+    // The old app showed every attachment as an image, so a URL without a
+    // known extension is one too; only clear documents (e.g. .pdf) aren't.
+    final isImage =
+        _imageExtensions.contains(extension) ||
+        (!isVideo && !_documentExtensions.contains(extension));
     return TicketMovementEntity(
       id: json['noteid']?.toString() ?? '',
       note: json['note']?.toString(),

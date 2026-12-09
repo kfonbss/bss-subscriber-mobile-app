@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/railwire_new_api.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
@@ -7,6 +8,9 @@ import 'package:kfon_subscriber/features/data_usage/presentation/pages/restart_m
 import 'package:kfon_subscriber/features/pages/main_page.dart';
 import 'package:kfon_subscriber/features/profile/presentation/pages/security_settings_page.dart';
 import 'package:kfon_subscriber/features/self_care/presentation/pages/connected_devices_page.dart';
+import 'package:kfon_subscriber/features/self_care/presentation/pages/railwire/railwire_helpline_page.dart';
+import 'package:kfon_subscriber/features/self_care/presentation/pages/railwire/railwire_reset_router_page.dart';
+import 'package:kfon_subscriber/features/self_care/presentation/pages/railwire/railwire_sessions_page.dart';
 import 'package:kfon_subscriber/features/self_care/presentation/pages/speed_test_page.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/shared/widgets/common_app_bar.dart';
@@ -20,8 +24,44 @@ class SelfCarePage extends StatelessWidget {
   // Sizer ratios are fixed after MaterialApp.builder — compute once.
   // Using static final (not const) because fontSize uses Sizer extension (.sp).
 
+  /// RailWire: the old app's three Self Care rows.
+  Widget _buildRailwire(BuildContext context) {
+    final l10n = context.bssSubL10n;
+    void open(Widget page) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => page),
+    );
+    return CommonAppBar(
+      title: l10n.railwireSelfCareTitle,
+      onBackPressed: () => MainPage.openTab(context, MainPage.homeTab),
+      body: Padding(
+        padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
+        child: Column(
+          children: [
+            _SelfCareCard(
+              heading: l10n.railwireResetRouter,
+              icon: AppAssets.serviceMyRouter,
+              onTap: () => open(const RailwireResetRouterPage()),
+            ),
+            _SelfCareCard(
+              heading: l10n.railwireClearSession,
+              icon: AppAssets.networkHealth,
+              onTap: () => open(const RailwireSessionsPage()),
+            ),
+            _SelfCareCard(
+              heading: l10n.railwireTollFreeHelpline,
+              icon: AppAssets.helpdesk,
+              onTap: () => open(const RailwireHelplinePage()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (ApiUrls.isRailwire) return _buildRailwire(context);
     final l10n = context.bssSubL10n;
 
     return CommonAppBar(

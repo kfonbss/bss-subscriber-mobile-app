@@ -284,8 +284,8 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
   String get activeAddOns => 'सक्रिय ऐड-ऑन';
 
   @override
-  String addonServiceTitle(String serviceTypeName, double amount) {
-    return '+$serviceTypeName   ₹$amount';
+  String addonServiceTitle(String serviceTypeName, String amount) {
+    return '+$serviceTypeName   $amount';
   }
 
   @override
@@ -1178,7 +1178,7 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String topUpFailedMessage(String amount) {
-    return 'आपका ₹$amount का रिचार्ज पूरा नहीं हो सका।';
+    return 'आपका $amount का रिचार्ज पूरा नहीं हो सका।';
   }
 
   @override
@@ -1241,7 +1241,7 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String rechargeSuccessMessage(String amount) {
-    return 'आपका ₹$amount का रिचार्ज सफलतापूर्वक पूरा हो गया है।';
+    return 'आपका $amount का रिचार्ज सफलतापूर्वक पूरा हो गया है।';
   }
 
   @override
@@ -1254,7 +1254,7 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String rechargeFailedMessage(String amount) {
-    return 'आपका ₹$amount का रिचार्ज पूरा नहीं हो सका।';
+    return 'आपका $amount का रिचार्ज पूरा नहीं हो सका।';
   }
 
   @override
@@ -2593,16 +2593,65 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
       'आपको इस ऐप तक पहुंच प्राप्त नहीं है। कृपया सहायता टीम से संपर्क करें।';
 
   @override
-  String get accountBelongsToAnotherCircle =>
-      'यह खाता किसी अन्य सर्कल का है। कृपया अपना सर्कल चुनकर पुनः प्रयास करें।';
-
-  @override
   String get noRegisteredMobileNumber =>
       'इस खाते के लिए कोई मोबाइल नंबर पंजीकृत नहीं है। कृपया सहायता टीम से संपर्क करें।';
 
   @override
   String get paymentNotConfirmed =>
       'भुगतान की स्थिति अभी पुष्टि नहीं हो सकी। यदि राशि कट गई है, तो कुछ मिनट बाद लेन-देन देखें।';
+
+  @override
+  String get previousPaymentPending =>
+      'आपका पिछला भुगतान अभी प्रोसेस हो रहा है। दोबारा भुगतान करने से पहले कुछ मिनट बाद लेन-देन देखें।';
+
+  @override
+  String get checkStatus => 'स्थिति जांचें';
+
+  @override
+  String get paymentStatusUpdated => 'भुगतान की स्थिति अपडेट हो गई है।';
+
+  @override
+  String get paymentStillProcessing =>
+      'आपका भुगतान अभी प्रोसेस हो रहा है। कृपया कुछ समय बाद फिर से जांचें।';
+
+  @override
+  String get orderNumberNotFound => 'ऑर्डर नंबर नहीं मिला।';
+
+  @override
+  String get paymentStatusCheckFailed =>
+      'भुगतान की स्थिति नहीं जांची जा सकी। कृपया फिर से प्रयास करें।';
+
+  @override
+  String get rechargeNotAvailable => 'रिचार्ज अभी उपलब्ध नहीं है।';
+
+  @override
+  String get rechargeDetailsLoadFailed =>
+      'रिचार्ज विवरण लोड नहीं हो सका। कृपया फिर से प्रयास करें।';
+
+  @override
+  String get rechargeNotAvailableYet => 'रिचार्ज अभी उपलब्ध नहीं है';
+
+  @override
+  String get previousPaymentProcessingCheckStatus =>
+      'आपका पिछला भुगतान प्रोसेस हो रहा है। इसे अपडेट करने के लिए स्थिति जांचें पर टैप करें।';
+
+  @override
+  String get paymentInProgressTitle => 'भुगतान प्रगति पर है';
+
+  @override
+  String get paymentInProgressMessage =>
+      'यदि आप अभी वापस जाते हैं, तो आपका भुगतान पूरा नहीं हो सकता। क्या आप वापस जाना चाहते हैं?';
+
+  @override
+  String get stay => 'रुकें';
+
+  @override
+  String get rechargeSuccessPlanUpdated =>
+      'रिचार्ज सफल रहा। आपका प्लान अपडेट हो गया है।';
+
+  @override
+  String get paymentProcessingOpenRecharge =>
+      'आपका भुगतान प्रोसेस हो रहा है। इसे अपडेट करने के लिए रिचार्ज खोलें और स्थिति जांचें पर टैप करें।';
 
   @override
   String get currentPasswordIncorrect => 'वर्तमान पासवर्ड गलत है।';
@@ -2825,4 +2874,193 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String get done => 'हो गया';
+
+  @override
+  String get planChangeDetails => 'प्लान बदलने का विवरण';
+
+  @override
+  String get newPlan => 'नया प्लान';
+
+  @override
+  String get currentBalance => 'वर्तमान बैलेंस';
+
+  @override
+  String get advanceBalance => 'अग्रिम बैलेंस';
+
+  @override
+  String get currentValidity => 'वर्तमान वैधता';
+
+  @override
+  String get newValidity => 'नई वैधता';
+
+  @override
+  String get agreeToPlanChange =>
+      'मैं इस प्लान और इसकी वैधता में बदलाव के लिए सहमत हूँ';
+
+  @override
+  String get confirmPlanChange => 'प्लान बदलने की पुष्टि करें';
+
+  @override
+  String get planChangedSuccessfully =>
+      'आपका प्लान सफलतापूर्वक बदल दिया गया है।';
+
+  @override
+  String get planNoLongerAvailable =>
+      'यह प्लान अब उपलब्ध नहीं है। कृपया कोई दूसरा प्लान चुनें।';
+
+  @override
+  String get agreeToPlanChangeOnly => 'मैं इस प्लान में बदलाव के लिए सहमत हूँ';
+
+  @override
+  String get planChangeExpiredNote =>
+      'आपका वर्तमान प्लान समाप्त हो गया है। बदलाव के बाद, नया प्लान सक्रिय करने के लिए रिचार्ज करें।';
+
+  @override
+  String get railwireCallTollFree => 'टोल फ्री पर कॉल करें';
+
+  @override
+  String get railwireStillNotResolved => 'अभी भी समाधान नहीं हुआ?';
+
+  @override
+  String get railwireAppellateHint => 'अपीलीय प्राधिकारी को लिखें या कॉल करें।';
+
+  @override
+  String get railwireTicketImageInstructions =>
+      '*आप JPG, JPEG या PNG फ़ॉर्मेट में एक छवि संलग्न कर सकते हैं। अधिकतम फ़ाइल आकार 2MB है।';
+
+  @override
+  String get railwireTicketImageTypeError =>
+      'कृपया JPG, JPEG या PNG छवि चुनें।';
+
+  @override
+  String get imagePreview => 'छवि पूर्वावलोकन';
+
+  @override
+  String get railwireFileSizeMustBeLess => 'फ़ाइल का आकार 2MB से कम होना चाहिए';
+
+  @override
+  String get railwireSelfCareTitle => 'सेल्फ केयर';
+
+  @override
+  String get railwireResetRouter => 'राउटर कैसे रीसेट करें';
+
+  @override
+  String get railwireClearSession => 'अपना सत्र साफ़ करें';
+
+  @override
+  String get railwireTollFreeHelpline => 'टोल फ्री हेल्पलाइन';
+
+  @override
+  String get railwireResetGuideTitle => 'अपना वाई-फाई राउटर कैसे रीसेट करें';
+
+  @override
+  String get railwireResetGuideIntro =>
+      'अपने वाई-फाई राउटर को रीसेट करने से कनेक्टिविटी की समस्याएँ हल हो सकती हैं और मूल सेटिंग्स वापस आ सकती हैं। यह रही गाइड:';
+
+  @override
+  String get railwireHardResetTitle => '1. हार्ड रीसेट:';
+
+  @override
+  String get railwireHardResetPurpose =>
+      'उद्देश्य: भूले हुए पासवर्ड या नए सिरे से शुरुआत।';
+
+  @override
+  String get railwireHardResetSteps =>
+      'चरण: राउटर चालू करें, रीसेट बटन (पीछे या नीचे) को 30 सेकंड तक दबाकर रखें, छोड़ें और राउटर के रीबूट होने की प्रतीक्षा करें।';
+
+  @override
+  String get railwirePowerCycleTitle => '2. पावर साइकलिंग:';
+
+  @override
+  String get railwirePowerCyclePurpose =>
+      'उद्देश्य: सेटिंग्स मिटाए बिना ओवरहीटिंग या मेमोरी जैसी गड़बड़ियाँ ठीक करता है।';
+
+  @override
+  String get railwirePowerCycleSteps =>
+      'चरण: राउटर बंद करें, यदि लागू हो तो बैटरी निकालें, कुछ सेकंड प्रतीक्षा करें, फिर बिजली दोबारा जोड़ें।';
+
+  @override
+  String get railwireSoftResetTitle => '3. सॉफ्ट रीसेट:';
+
+  @override
+  String get railwireSoftResetPurpose =>
+      'उद्देश्य: राउटर को रीबूट किए बिना कनेक्टिविटी की समस्या दूर करता है।';
+
+  @override
+  String get railwireSoftResetSteps =>
+      'चरण: राउटर को मॉडेम से जोड़ने वाली केबल निकालें, कुछ सेकंड प्रतीक्षा करें, फिर दोबारा जोड़ें। वैकल्पिक रूप से, फ़ैक्टरी सेटिंग्स वापस लाने या सुरक्षा रीसेट करने के लिए राउटर कंसोल का उपयोग करें।';
+
+  @override
+  String get railwireFactoryResetTitle => 'फ़ैक्टरी रीसेट कब करें';
+
+  @override
+  String get railwireFactoryResetContent =>
+      'फ़ैक्टरी रीसेट सभी कस्टम सेटिंग्स मिटा देता है और राउटर को डिफ़ॉल्ट पर लौटा देता है। यह खराबी या मैलवेयर में उपयोगी है, लेकिन रीबूट या फ़र्मवेयर अपडेट जैसे आसान उपायों के बाद ही इसे अंतिम विकल्प के रूप में करना चाहिए। अपनी निजी जानकारी की सुरक्षा के लिए राउटर बेचने या हटाने से पहले हमेशा फ़ैक्टरी रीसेट करें।';
+
+  @override
+  String get railwireUsageSession => 'उपयोग सत्र';
+
+  @override
+  String get railwireSessionActive => 'सक्रिय';
+
+  @override
+  String get railwireSessionStartTime => 'प्रारंभ समय';
+
+  @override
+  String get railwireSessionEndTime => 'समाप्ति समय';
+
+  @override
+  String get railwireSessionUpload => 'अपलोड';
+
+  @override
+  String get railwireSessionDownload => 'डाउनलोड';
+
+  @override
+  String get railwireSessionMac => 'MAC';
+
+  @override
+  String get railwireSessionFramedIp => 'Framed-IP';
+
+  @override
+  String get railwireSessionFramedIpv6 => 'Framed-IPv6';
+
+  @override
+  String get railwireSessionFramedIpv6Delegated => 'Framed-IPv6 Delegated';
+
+  @override
+  String get railwireSessionId => 'सत्र आईडी';
+
+  @override
+  String get railwireSessionNasIp => 'NAS IP';
+
+  @override
+  String get railwireSessionNasPort => 'NAS पोर्ट';
+
+  @override
+  String get railwireEndSession => 'सत्र समाप्त करें';
+
+  @override
+  String get railwireEndSessionConfirmTitle => 'यह सत्र समाप्त करें?';
+
+  @override
+  String get railwireEndSessionConfirmBody =>
+      'आपका इंटरनेट कनेक्शन डिस्कनेक्ट हो जाएगा। आपका राउटर नए सत्र के साथ फिर से जुड़ जाएगा।';
+
+  @override
+  String get railwireNoSessions => 'कोई सत्र नहीं मिला';
+
+  @override
+  String get railwireAboutUs => 'हमारे बारे में';
+
+  @override
+  String get railwireAppNameLabel => 'ऐप का नाम';
+
+  @override
+  String get railwireAppNameValue => 'RailWire Subscriber';
+
+  @override
+  String get railwireWebsiteLabel => 'वेबसाइट';
+
+  @override
+  String get railwireViewTermsAndPrivacy => 'शर्तें और गोपनीयता देखें';
 }

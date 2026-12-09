@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
+import 'package:kfon_subscriber/core/util/extensions.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
+import 'package:kfon_subscriber/core/error/failure.dart';
 import 'package:kfon_subscriber/core/painter/dashed_line_painter.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
+import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online_amount_source.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/discount_details_entity.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/package_new_entity.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/payment_gateway_entity.dart';
@@ -17,8 +20,10 @@ import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_state.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/payment_webview_page.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/razorpay_checkout.dart';
+import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/url_redirect_checkout.dart';
 import 'package:kfon_subscriber/features/home/presentation/bloc/home_bloc.dart';
 import 'package:kfon_subscriber/features/home/presentation/bloc/home_event.dart';
+import 'package:kfon_subscriber/features/home/presentation/bloc/home_state.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/service_locator.dart';
 import 'package:kfon_subscriber/shared/widgets/common_app_bar.dart';
@@ -55,6 +60,24 @@ class _RechargePageState extends State<RechargePage> {
   /// True while the "verifying payment" loader dialog is on screen.
   bool _verifyingDialogOpen = false;
 
+  /// RailWire recharge only: `onlineamount` reports an earlier payment as
+  /// pending, so Check Status replaces Proceed to pay, as in the old RailWire
+  /// app. Always false for other brands and for a plan change.
+  bool _railwirePaymentPending = false;
+  bool _checkingPaymentStatus = false;
+
+  /// RailWire recharge only: `onlineamount` hasn't answered yet, or it failed
+  /// ([_railwireUnavailable] is then its message). The page shows a loader or
+  /// that message instead of a recharge it can't do.
+  late bool _railwireLoading = _checksRailwirePending;
+  String? _railwireUnavailable;
+
+  /// RailWire refused recharge (e.g. "Recharge option will be available on
+  /// 23-Dec-2026!"), so trying again won't help, unlike a network failure.
+  bool _railwireRefused = false;
+
+  bool get _checksRailwirePending => ApiUrls.isRailwire && !widget.isChangePlan;
+
   static const _backdropColor = AppColor.kBlack50;
   static const _dialogContainerDecoration = BoxDecoration(
     color: Colors.white,
@@ -70,11 +93,7 @@ class _RechargePageState extends State<RechargePage> {
     strokeWidth: 1,
   );
 
-  static final _currency = NumberFormat.currency(
-    locale: 'en_IN',
-    symbol: '₹ ',
-    decimalDigits: 2,
-  );
+  static final _currency = rupeeFormat;
 
   static const _cardShadows = [
     BoxShadow(color: AppColor.kBlack2, blurRadius: 3, offset: Offset(0, 1)),
@@ -106,6 +125,216 @@ class _RechargePageState extends State<RechargePage> {
     _discountBloc
       ..add(GetSeasonalId(packageId: widget.package.id))
       ..add(const LoadPaymentGateways());
+    if (_checksRailwirePending) _applyRailwireOnline();
+  }
+
+  /// Reads `onlineamount` for the RailWire states: whether a payment is
+  /// pending (Check Status), or why recharge isn't possible. Reuses the call
+  /// the gateways and summary already make, unless [fresh].
+  Future<void> _applyRailwireOnline({bool fresh = false}) async {
+    final source = sl<RailwireOnlineAmountSource>();
+    final result =
+        fresh ? await source.fetchResult() : await source.sharedResult();
+    if (!mounted) return;
+    setState(() {
+      _railwireLoading = false;
+      result.fold(
+        (failure) {
+          _railwireRefused = failure is RailwireRechargeRefused;
+          _railwireUnavailable =
+              _railwireRefused || failure is AuthFailure
+                  ? failure.message
+                  : context.bssSubL10n.rechargeDetailsLoadFailed;
+          _railwirePaymentPending = false;
+        },
+        (online) {
+          _railwireUnavailable = null;
+          _railwirePaymentPending = online.isPaymentPending;
+        },
+      );
+    });
+  }
+
+  /// After RailWire's Atom page, as the old RailWire app: no status check,
+  /// just a fresh `onlineamount` (Check Status shows while it's pending, and
+  /// RailWire's message once recharge is no longer possible) and the amount
+  /// and Home reloaded.
+  Future<void> _reloadAfterRailwirePayment() async {
+    await _applyRailwireOnline(fresh: true);
+    if (!mounted) return;
+    context.read<HomeBloc>().add(const GetHomeData(loadPackage: true));
+    _reloadAmount();
+  }
+
+  /// A RailWire error, e.g. a payment refused while an earlier one is
+  /// pending, or a Razorpay payment the status check couldn't confirm. A
+  /// fresh `onlineamount` decides what to say: a pending payment isn't a
+  /// failure (Check Status then shows), and once RailWire refuses recharge
+  /// the page shows its message instead.
+  Future<void> _showRailwireError(String error) async {
+    await _applyRailwireOnline(fresh: true);
+    if (!mounted || _railwireUnavailable != null) return;
+    if (_railwirePaymentPending) {
+      _dialogUtil.showCustomSnackbar(
+        context: context,
+        content: context.bssSubL10n.paymentStillProcessing,
+        backgroundColor: AppColor.kPendingOrange,
+      );
+    } else {
+      _dialogUtil.showCustomSnackbar(
+        context: context,
+        content: error,
+        backgroundColor: AppColor.kSuspendedStatusText,
+      );
+    }
+  }
+
+  /// Back from RailWire's Atom page: straight to Home with its data reloaded,
+  /// rather than this page (which would only say recharge isn't available
+  /// once the payment went through). A fresh `onlineamount` decides the note
+  /// on Home: RailWire refusing recharge means the payment went through; a
+  /// pending payment waits for Check Status here.
+  Future<void> _returnHomeAfterRailwirePayment() async {
+    final navigator = Navigator.of(context);
+    final l10n = context.bssSubL10n;
+    // Home shows its shimmer until the new plan and values arrive; the note
+    // waits for them, so it never sits on top of the shimmer.
+    final homeBloc = context.read<HomeBloc>();
+    final homeLoaded = homeBloc.stream
+        .firstWhere((s) => s is GetDataSuccess || s is GetDataFailure)
+        .timeout(const Duration(seconds: 30), onTimeout: () => homeBloc.state);
+    homeBloc.add(const GetHomeData(loadPackage: true, showLoader: true));
+    navigator.popUntil((route) => route.isFirst);
+
+    final (result, _) =
+        await (
+          sl<RailwireOnlineAmountSource>().fetchResult(),
+          homeLoaded,
+        ).wait;
+    final homeContext = navigator.context;
+    if (!homeContext.mounted) return;
+    result.fold(
+      (failure) {
+        if (failure is! RailwireRechargeRefused) return;
+        _dialogUtil.showCustomSnackbar(
+          context: homeContext,
+          content: l10n.rechargeSuccessPlanUpdated,
+          backgroundColor: AppColor.kSuccessGreen,
+        );
+      },
+      (online) {
+        if (!online.isPaymentPending) return;
+        _dialogUtil.showCustomSnackbar(
+          context: homeContext,
+          content: l10n.paymentProcessingOpenRecharge,
+          backgroundColor: AppColor.kPendingOrange,
+        );
+      },
+    );
+  }
+
+  /// RailWire Razorpay closed without success (failed or cancelled). As the
+  /// old RailWire app, `onlineamount` and `atom_trans_check` run first, as
+  /// the SDK's error doesn't always mean the money wasn't taken; the
+  /// outcome they give decides what's shown:
+  /// - RailWire refusing recharge: it went through, so Home, as after Atom.
+  /// - Still pending: Check Status here, with a note.
+  /// - Otherwise: the failure dialog, as the old app's Error screen.
+  Future<void> _afterRailwireRazorpayFailure(double amount) async {
+    _showVerifyingDialog(context);
+    final result =
+        await sl<RailwireOnlineAmountSource>().checkLatestPayment();
+    if (!mounted) return;
+    _closeVerifyingDialog(context);
+
+    if (result.fold((f) => f is RailwireRechargeRefused, (_) => false)) {
+      await _returnHomeAfterRailwirePayment();
+      return;
+    }
+    await _applyRailwireOnline();
+    if (!mounted) return;
+    if (_railwirePaymentPending) {
+      _dialogUtil.showCustomSnackbar(
+        context: context,
+        content: context.bssSubL10n.paymentStillProcessing,
+        backgroundColor: AppColor.kPendingOrange,
+      );
+      return;
+    }
+    _reloadAmount();
+    _showTopUpFailDialog(amount, context);
+  }
+
+  /// Opens the page again, so its amount and gateways load from scratch.
+  void _retryRailwireRecharge() {
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder:
+            (_, _, _) => RechargePage(
+              package: widget.package,
+              referralCode: widget.referralCode,
+              isChangePlan: widget.isChangePlan,
+            ),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
+
+  /// Reloads the order summary. The one-shot status (e.g. the gateway
+  /// redirect) is cleared first, or the reload would reopen the gateway.
+  void _reloadAmount() {
+    _discountBloc
+      ..add(const UpdateRechargeUi())
+      ..add(GetSeasonalId(packageId: widget.package.id));
+  }
+
+  /// Check Status: `atom_trans_check` on the pending order, then a fresh
+  /// `onlineamount` decides the message. Once nothing is pending, the page
+  /// reloads its amount and Proceed to pay comes back.
+  Future<void> _onCheckPaymentStatus() async {
+    final l10n = context.bssSubL10n;
+    setState(() => _checkingPaymentStatus = true);
+    final result = await sl<RailwireOnlineAmountSource>().checkPendingPayment();
+    if (!mounted) return;
+    setState(() {
+      _checkingPaymentStatus = false;
+      if (result == RailwirePendingCheck.cleared) {
+        _railwirePaymentPending = false;
+      }
+    });
+
+    switch (result) {
+      case RailwirePendingCheck.cleared:
+        // Fresh from the check: RailWire may now refuse recharge, as the
+        // payment went through.
+        _applyRailwireOnline();
+        context.read<HomeBloc>().add(const GetHomeData(loadPackage: true));
+        _reloadAmount();
+        _dialogUtil.showCustomSnackbar(
+          context: context,
+          content: l10n.paymentStatusUpdated,
+          backgroundColor: AppColor.kSuccessGreen,
+        );
+      case RailwirePendingCheck.stillPending:
+        _dialogUtil.showCustomSnackbar(
+          context: context,
+          content: l10n.paymentStillProcessing,
+          backgroundColor: AppColor.kPendingOrange,
+        );
+      case RailwirePendingCheck.noOrderNumber:
+        _dialogUtil.showCustomSnackbar(
+          context: context,
+          content: l10n.orderNumberNotFound,
+          isError: true,
+        );
+      case RailwirePendingCheck.failed:
+        _dialogUtil.showCustomSnackbar(
+          context: context,
+          content: l10n.paymentStatusCheckFailed,
+          isError: true,
+        );
+    }
   }
 
   @override
@@ -134,6 +363,7 @@ class _RechargePageState extends State<RechargePage> {
           _discountBloc.add(
             FetchTopUpDiscount(
               packageId: widget.package.id,
+              isRenewal: !widget.isChangePlan,
               seasonId: state.seasonalDiscountEntity!.seasonId,
               referral: false,
               referralCode: '',
@@ -155,6 +385,22 @@ class _RechargePageState extends State<RechargePage> {
           payment.then((outcome) {
             final result = outcome?.status;
             if (!context.mounted) return;
+            // RailWire's Atom page (only RailWire sends URL_REDIRECT).
+            if (UrlRedirectCheckout.supports(redirect)) {
+              _returnHomeAfterRailwirePayment();
+              return;
+            }
+            // RailWire Razorpay failed or was closed: as the old RailWire
+            // app, the payment is checked before saying how it ended.
+            // Success is confirmed by the status check below.
+            if (_checksRailwirePending &&
+                result != null &&
+                result != RechargeStatus.paymentSuccess) {
+              _afterRailwireRazorpayFailure(
+                state.discountDetail?.finalAmount ?? widget.package.renewalFee,
+              );
+              return;
+            }
             if (result == RechargeStatus.paymentSuccess) {
               if (state.orderId != null) {
                 _discountBloc.add(
@@ -189,6 +435,7 @@ class _RechargePageState extends State<RechargePage> {
           );
         } else if (state.status == RechargeStatus.paymentDeclined) {
           // Gateway payment reported FAILED by the backend's status check.
+          if (_checksRailwirePending) _reloadAfterRailwirePayment();
           _showTopUpFailDialog(
             state.paymentStatusEntity?.amount ??
                 state.discountDetail?.finalAmount ??
@@ -205,13 +452,18 @@ class _RechargePageState extends State<RechargePage> {
           );
         } else if (state.status == RechargeStatus.error ||
             state.status == RechargeStatus.paymentFailed) {
-          _dialogUtil.showCustomSnackbar(
-            context: context,
-            content: l10n.rechargeFailedError(
-              state.errorMessage ?? l10n.somethingWentWrong,
-            ),
-            backgroundColor: AppColor.kSuspendedStatusText,
+          final error = l10n.rechargeFailedError(
+            state.errorMessage ?? l10n.somethingWentWrong,
           );
+          if (_checksRailwirePending) {
+            _showRailwireError(error);
+          } else {
+            _dialogUtil.showCustomSnackbar(
+              context: context,
+              content: error,
+              backgroundColor: AppColor.kSuspendedStatusText,
+            );
+          }
         }
       },
       builder: (context, state) {
@@ -224,7 +476,9 @@ class _RechargePageState extends State<RechargePage> {
           scaffoldColor: AppColor.kMainBackgroundColor,
           onBackPressed: () => Navigator.of(context).pop(),
           body:
-              state.status == RechargeStatus.initial
+              _checksRailwirePending && _railwireUnavailable != null
+                  ? _buildRailwireUnavailable(_railwireUnavailable!)
+                  : state.status == RechargeStatus.initial || _railwireLoading
                   ? ListShimmer(
                     padding: EdgeInsetsGeometry.all(16),
                     itemHeight: 200,
@@ -249,49 +503,73 @@ class _RechargePageState extends State<RechargePage> {
                             _buildPackageDetails(
                               discount,
                               calculatedFinalAmount,
+                              summaryLoading:
+                                  _checksRailwirePending &&
+                                  state.status ==
+                                      RechargeStatus.seasonalIDSuccess,
                             ),
                             SizedBox(height: 20.h),
-                            _buildReferralCode(
-                              discount,
-                              state.status ==
-                                  RechargeStatus.referralCodeLoading,
-                              seasonalId,
-                              state,
-                            ),
-                            SizedBox(height: 20.h),
-                            _buildPaymentGateways(
-                              state,
-                              discount,
-                              calculatedFinalAmount,
-                            ),
-                            SizedBox(height: 20.h),
-                            _buildSecureNote(),
-                            SizedBox(height: 24.h),
-                            _buildTermsAndConditions(),
-                            SizedBox(height: 8.h),
-                            _buildAgreeCheckbox(state),
-                            SizedBox(height: 24.h),
+                            // RailWire with a pending payment: nothing can be
+                            // paid until Check Status clears it, so only the
+                            // package, its price and Check Status show, as in
+                            // the old RailWire app. Never true for others.
+                            if (_railwirePaymentPending) ...[
+                              _buildRailwirePendingBanner(),
+                              SizedBox(height: 24.h),
+                            ] else ...[
+                              _buildReferralCode(
+                                discount,
+                                state.status ==
+                                    RechargeStatus.referralCodeLoading,
+                                seasonalId,
+                                state,
+                              ),
+                              SizedBox(height: 20.h),
+                              _buildPaymentGateways(
+                                state,
+                                discount,
+                                calculatedFinalAmount,
+                              ),
+                              SizedBox(height: 20.h),
+                              _buildSecureNote(),
+                              SizedBox(height: 24.h),
+                              _buildTermsAndConditions(),
+                              SizedBox(height: 8.h),
+                              _buildAgreeCheckbox(state),
+                              SizedBox(height: 24.h),
+                            ],
                             SizedBox(
                               width: double.infinity,
-                              child: PrimaryButton(
-                                label: l10n.proceedToPay,
-                                isLoading:
-                                    state.status ==
-                                        RechargeStatus.paymentRedirectLoading ||
-                                    state.status ==
-                                        RechargeStatus.paymentVerifying,
-                                // Enabled only after a payment method (wallet
-                                // or gateway) is selected and the terms are
-                                // accepted.
-                                onClicked:
-                                    _canProceed(discount, state)
-                                        ? () => _onProceedToPay(
-                                          state,
-                                          calculatedFinalAmount,
-                                          seasonalId,
-                                        )
-                                        : null,
-                              ),
+                              child:
+                                  _railwirePaymentPending
+                                      ? PrimaryButton(
+                                        label: l10n.checkStatus,
+                                        isLoading: _checkingPaymentStatus,
+                                        onClicked:
+                                            _checkingPaymentStatus
+                                                ? null
+                                                : _onCheckPaymentStatus,
+                                      )
+                                      : PrimaryButton(
+                                        label: l10n.proceedToPay,
+                                        isLoading:
+                                            state.status ==
+                                                RechargeStatus
+                                                    .paymentRedirectLoading ||
+                                            state.status ==
+                                                RechargeStatus.paymentVerifying,
+                                        // Enabled only after a payment method (wallet
+                                        // or gateway) is selected and the terms are
+                                        // accepted.
+                                        onClicked:
+                                            _canProceed(discount, state)
+                                                ? () => _onProceedToPay(
+                                                  state,
+                                                  calculatedFinalAmount,
+                                                  seasonalId,
+                                                )
+                                                : null,
+                                      ),
                             ),
                             // Keeps the button clear of the system
                             // navigation bar / home indicator.
@@ -306,6 +584,129 @@ class _RechargePageState extends State<RechargePage> {
                   ),
         );
       },
+    );
+  }
+
+  /// RailWire: why only Check Status is offered while a payment is pending.
+  Widget _buildRailwirePendingBanner() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        color: AppColor.kPendingOrange.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColor.kPendingOrange.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.schedule_rounded,
+            size: 20.w,
+            color: AppColor.kPendingOrange,
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Text(
+              context.bssSubL10n.previousPaymentProcessingCheckStatus,
+              style: _textStyle(
+                13,
+                FontWeight.w500,
+                AppColor.kTextSecondaryDark,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// RailWire can't recharge now: its message, with Back, and Retry when a
+  /// network failure (not RailWire refusing) was the reason.
+  Widget _buildRailwireUnavailable(String message) {
+    final l10n = context.bssSubL10n;
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 24.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72.w,
+              height: 72.w,
+              decoration: BoxDecoration(
+                color: AppColor.kPrimaryColor.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                _railwireRefused
+                    ? Icons.event_available_rounded
+                    : Icons.wifi_off_rounded,
+                size: 36.w,
+                color: AppColor.kPrimaryColor,
+              ),
+            ),
+            SizedBox(height: 20.h),
+            if (_railwireRefused) ...[
+              Text(
+                l10n.rechargeNotAvailableYet,
+                textAlign: TextAlign.center,
+                style: _textStyle(
+                  18,
+                  FontWeight.w600,
+                  AppColor.kTextSecondaryDark,
+                ),
+              ),
+              SizedBox(height: 8.h),
+            ],
+            Text(
+              RailwireRechargeRefused.keepDatesTogether(message),
+              textAlign: TextAlign.center,
+              style: _textStyle(
+                14,
+                FontWeight.w500,
+                AppColor.kDarkBlue,
+                height: 1.45,
+              ),
+            ),
+            SizedBox(height: 28.h),
+            if (!_railwireRefused) ...[
+              SizedBox(
+                width: double.infinity,
+                child: PrimaryButton(
+                  label: l10n.retry,
+                  isLoading: false,
+                  height: 52.h,
+                  borderRadius: 8,
+                  onClicked: _retryRailwireRecharge,
+                ),
+              ),
+              SizedBox(height: 12.h),
+            ],
+            SizedBox(
+              width: double.infinity,
+              child:
+                  _railwireRefused
+                      ? PrimaryButton(
+                        label: l10n.back,
+                        isLoading: false,
+                        height: 52.h,
+                        borderRadius: 8,
+                        onClicked: () => Navigator.of(context).pop(),
+                      )
+                      : SecondaryButton(
+                        label: l10n.back,
+                        height: 52.h,
+                        borderRadius: 8,
+                        onClicked: () => Navigator.of(context).pop(),
+                      ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -354,7 +755,7 @@ class _RechargePageState extends State<RechargePage> {
         context: context,
         title: context.bssSubL10n.insufficientWalletBalance(
           (calculatedFinalAmount - (discount.walletBalance ?? 0))
-              .toStringAsFixed(2),
+              .rupees,
         ),
         onRechargeWallet: () => Navigator.of(context).pop(),
       );
@@ -651,16 +1052,37 @@ class _RechargePageState extends State<RechargePage> {
 
   // ── Package details / price breakdown ──────────────────────────────────────
 
+  /// [summaryLoading] (RailWire): the order summary is still loading, so the
+  /// amounts shimmer instead of showing Home's price as if it were final.
   Widget _buildPackageDetails(
     DiscountDetailsEntity? discount,
-    double calculatedFinalAmount,
-  ) {
+    double calculatedFinalAmount, {
+    bool summaryLoading = false,
+  }) {
     final l10n = context.bssSubL10n;
+    Widget amount(Widget text, {double width = 64}) =>
+        summaryLoading
+            ? AppShimmer(
+              child: ShimmerBox(
+                width: width.w,
+                height: 14.h,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            )
+            : text;
     final labelStyle = _textStyle(
       12,
       FontWeight.w500,
       AppColor.kSlate600,
       height: 1.33,
+    );
+    // Special Discount: GeneralSans Medium 12/16, letter-spacing 0, #059669
+    final specialDiscountStyle = _textStyle(
+      12,
+      FontWeight.w500,
+      AppColor.kDiscountGreen,
+      height: 16 / 12,
+      letterSpacing: 0,
     );
     final valueStyle = _textStyle(
       14,
@@ -693,11 +1115,13 @@ class _RechargePageState extends State<RechargePage> {
           SizedBox(height: 16.h),
           _priceRow(
             label: Text(l10n.packageFee, style: labelStyle),
-            value: Text(
-              _currency.format(
-                discount?.packageFee ?? widget.package.renewalFee,
+            value: amount(
+              Text(
+                _currency.format(
+                  discount?.packageFee ?? widget.package.renewalFee,
+                ),
+                style: valueStyle,
               ),
-              style: valueStyle,
             ),
           ),
           SizedBox(height: 8.h),
@@ -714,9 +1138,11 @@ class _RechargePageState extends State<RechargePage> {
                 ),
               ],
             ),
-            value: Text(
-              _currency.format(discount?.gstAmount ?? 0),
-              style: valueStyle,
+            value: amount(
+              Text(
+                _currency.format(discount?.gstAmount ?? 0),
+                style: valueStyle,
+              ),
             ),
           ),
           if (discount == null || discount.appliedRules.isEmpty) ...[
@@ -735,9 +1161,7 @@ class _RechargePageState extends State<RechargePage> {
                     Flexible(
                       child: Text(
                         l10n.specialDiscount,
-                        style: labelStyle.copyWith(
-                          color: AppColor.kDiscountGreen,
-                        ),
+                        style: specialDiscountStyle,
                       ),
                     ),
                     SizedBox(width: 4.w),
@@ -805,14 +1229,17 @@ class _RechargePageState extends State<RechargePage> {
                   ),
                 ),
                 // Design uses Plus Jakarta Sans ExtraBold for the total.
-                Text(
-                  _currency.format(calculatedFinalAmount),
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w800,
-                    color: AppColor.kPrimaryColor,
-                    height: 1.4,
+                amount(
+                  Text(
+                    _currency.format(calculatedFinalAmount),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.kPrimaryColor,
+                      height: 1.4,
+                    ),
                   ),
+                  width: 96,
                 ),
               ],
             ),
@@ -976,6 +1403,7 @@ class _RechargePageState extends State<RechargePage> {
                     _discountBloc.add(
                       FetchTopUpDiscount(
                         packageId: widget.package.id,
+                        isRenewal: !widget.isChangePlan,
                         seasonId: seasonalId,
                         referral: code.isNotEmpty,
                         referralCode: code,
@@ -1024,6 +1452,7 @@ class _RechargePageState extends State<RechargePage> {
                       _discountBloc.add(
                         FetchTopUpDiscount(
                           packageId: widget.package.id,
+                          isRenewal: !widget.isChangePlan,
                           seasonId: seasonalId,
                           referral: false,
                           referralCode: '',
@@ -1629,7 +2058,7 @@ class _RechargePageState extends State<RechargePage> {
                 ),
                 SizedBox(height: 12.h),
                 Text(
-                  l10n.rechargeSuccessMessage(amount.toStringAsFixed(2)),
+                  l10n.rechargeSuccessMessage(amount.rupees),
                   style: TextStyle(
                     color: AppColor.kDarkBlue,
                     fontSize: 13.sp,
@@ -1721,7 +2150,7 @@ class _RechargePageState extends State<RechargePage> {
                 ),
                 SizedBox(height: 12.h),
                 Text(
-                  l10n.rechargeFailedMessage(amount.toStringAsFixed(2)),
+                  l10n.rechargeFailedMessage(amount.rupees),
                   style: TextStyle(
                     color: AppColor.kDarkBlue,
                     fontSize: 13.sp,

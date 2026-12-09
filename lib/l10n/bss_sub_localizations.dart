@@ -581,8 +581,8 @@ abstract class BssSubLocalizations {
   /// No description provided for @addonServiceTitle.
   ///
   /// In en, this message translates to:
-  /// **'+{serviceTypeName}   ₹{amount}'**
-  String addonServiceTitle(String serviceTypeName, double amount);
+  /// **'+{serviceTypeName}   {amount}'**
+  String addonServiceTitle(String serviceTypeName, String amount);
 
   /// No description provided for @activeStatus.
   ///
@@ -2189,7 +2189,7 @@ abstract class BssSubLocalizations {
   /// No description provided for @topUpFailedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your recharge of ₹{amount} could not be completed.'**
+  /// **'Your recharge of {amount} could not be completed.'**
   String topUpFailedMessage(String amount);
 
   /// No description provided for @topUpFailedRetryMessage.
@@ -2303,7 +2303,7 @@ abstract class BssSubLocalizations {
   /// No description provided for @rechargeSuccessMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your recharge of ₹{amount} has been completed successfully.'**
+  /// **'Your recharge of {amount} has been completed successfully.'**
   String rechargeSuccessMessage(String amount);
 
   /// No description provided for @transactionId.
@@ -2321,7 +2321,7 @@ abstract class BssSubLocalizations {
   /// No description provided for @rechargeFailedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your recharge of ₹{amount} could not be completed.'**
+  /// **'Your recharge of {amount} could not be completed.'**
   String rechargeFailedMessage(String amount);
 
   /// No description provided for @rechargePaymentCancelled.
@@ -3551,7 +3551,7 @@ abstract class BssSubLocalizations {
   /// No description provided for @insufficientWalletBalance.
   ///
   /// In en, this message translates to:
-  /// **'Insufficient wallet balance. ₹{amount} will be charged online. Please select an online payment method also.'**
+  /// **'Insufficient wallet balance. {amount} will be charged online. Please select an online payment method also.'**
   String insufficientWalletBalance(String amount);
 
   /// No description provided for @percentOff.
@@ -4796,12 +4796,6 @@ abstract class BssSubLocalizations {
   /// **'You do not have access to this app. Please contact support.'**
   String get noAccessContactSupport;
 
-  /// No description provided for @accountBelongsToAnotherCircle.
-  ///
-  /// In en, this message translates to:
-  /// **'This account belongs to a different circle. Please select your circle and try again.'**
-  String get accountBelongsToAnotherCircle;
-
   /// No description provided for @noRegisteredMobileNumber.
   ///
   /// In en, this message translates to:
@@ -4813,6 +4807,96 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'the payment status could not be confirmed yet. If money was debited, please check Transactions after a few minutes.'**
   String get paymentNotConfirmed;
+
+  /// No description provided for @previousPaymentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'your previous payment is still being processed. Please check Transactions after a few minutes before paying again.'**
+  String get previousPaymentPending;
+
+  /// No description provided for @checkStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Status'**
+  String get checkStatus;
+
+  /// No description provided for @paymentStatusUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment status updated.'**
+  String get paymentStatusUpdated;
+
+  /// No description provided for @paymentStillProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment is still being processed. Please check again after some time.'**
+  String get paymentStillProcessing;
+
+  /// No description provided for @orderNumberNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Order number not found.'**
+  String get orderNumberNotFound;
+
+  /// No description provided for @paymentStatusCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to check the payment status. Please try again.'**
+  String get paymentStatusCheckFailed;
+
+  /// No description provided for @rechargeNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge is not available right now.'**
+  String get rechargeNotAvailable;
+
+  /// No description provided for @rechargeDetailsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load recharge details. Please try again.'**
+  String get rechargeDetailsLoadFailed;
+
+  /// No description provided for @rechargeNotAvailableYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge not available yet'**
+  String get rechargeNotAvailableYet;
+
+  /// No description provided for @previousPaymentProcessingCheckStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Your previous payment is being processed. Tap Check Status to update it.'**
+  String get previousPaymentProcessingCheckStatus;
+
+  /// No description provided for @paymentInProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment in progress'**
+  String get paymentInProgressTitle;
+
+  /// No description provided for @paymentInProgressMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'If you go back now, your payment may not complete. Do you want to go back?'**
+  String get paymentInProgressMessage;
+
+  /// No description provided for @stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get stay;
+
+  /// No description provided for @rechargeSuccessPlanUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge successful. Your plan has been updated.'**
+  String get rechargeSuccessPlanUpdated;
+
+  /// No description provided for @paymentProcessingOpenRecharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment is being processed. Open Recharge and tap Check Status to update it.'**
+  String get paymentProcessingOpenRecharge;
 
   /// No description provided for @currentPasswordIncorrect.
   ///
@@ -5203,6 +5287,354 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get done;
+
+  /// No description provided for @planChangeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Change Details'**
+  String get planChangeDetails;
+
+  /// No description provided for @newPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'New Plan'**
+  String get newPlan;
+
+  /// No description provided for @currentBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Balance'**
+  String get currentBalance;
+
+  /// No description provided for @advanceBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance Balance'**
+  String get advanceBalance;
+
+  /// No description provided for @currentValidity.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Validity'**
+  String get currentValidity;
+
+  /// No description provided for @newValidity.
+  ///
+  /// In en, this message translates to:
+  /// **'New Validity'**
+  String get newValidity;
+
+  /// No description provided for @agreeToPlanChange.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to change to this plan and its validity'**
+  String get agreeToPlanChange;
+
+  /// No description provided for @confirmPlanChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Plan Change'**
+  String get confirmPlanChange;
+
+  /// No description provided for @planChangedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has been changed successfully.'**
+  String get planChangedSuccessfully;
+
+  /// No description provided for @planNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan is no longer available. Please choose another plan.'**
+  String get planNoLongerAvailable;
+
+  /// No description provided for @agreeToPlanChangeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to change to this plan'**
+  String get agreeToPlanChangeOnly;
+
+  /// No description provided for @planChangeExpiredNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current plan has expired. After the change, recharge to activate the new plan.'**
+  String get planChangeExpiredNote;
+
+  /// No description provided for @railwireCallTollFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Call Toll Free'**
+  String get railwireCallTollFree;
+
+  /// No description provided for @railwireStillNotResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Still not resolved?'**
+  String get railwireStillNotResolved;
+
+  /// No description provided for @railwireAppellateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to or call the Appellate Authority.'**
+  String get railwireAppellateHint;
+
+  /// No description provided for @railwireTicketImageInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'*You can attach one image in JPG, JPEG or PNG format. The maximum allowed file size is 2MB.'**
+  String get railwireTicketImageInstructions;
+
+  /// No description provided for @railwireTicketImageTypeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a JPG, JPEG or PNG image.'**
+  String get railwireTicketImageTypeError;
+
+  /// No description provided for @imagePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Preview'**
+  String get imagePreview;
+
+  /// No description provided for @railwireFileSizeMustBeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'File size must be less than 2MB'**
+  String get railwireFileSizeMustBeLess;
+
+  /// No description provided for @railwireSelfCareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Self Care'**
+  String get railwireSelfCareTitle;
+
+  /// No description provided for @railwireResetRouter.
+  ///
+  /// In en, this message translates to:
+  /// **'How to reset router'**
+  String get railwireResetRouter;
+
+  /// No description provided for @railwireClearSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear your session'**
+  String get railwireClearSession;
+
+  /// No description provided for @railwireTollFreeHelpline.
+  ///
+  /// In en, this message translates to:
+  /// **'Toll free helpline'**
+  String get railwireTollFreeHelpline;
+
+  /// No description provided for @railwireResetGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to Reset Your Wi-Fi Router'**
+  String get railwireResetGuideTitle;
+
+  /// No description provided for @railwireResetGuideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Resetting your Wi-Fi router can resolve connectivity issues and restore original settings. Here\'s a guide:'**
+  String get railwireResetGuideIntro;
+
+  /// No description provided for @railwireHardResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Hard Reset:'**
+  String get railwireHardResetTitle;
+
+  /// No description provided for @railwireHardResetPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose: Forgotten passwords or starting fresh.'**
+  String get railwireHardResetPurpose;
+
+  /// No description provided for @railwireHardResetSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps: Turn on the router, press and hold the reset button (back or bottom) for 30 seconds, release and wait for the router to reboot.'**
+  String get railwireHardResetSteps;
+
+  /// No description provided for @railwirePowerCycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Power Cycling:'**
+  String get railwirePowerCycleTitle;
+
+  /// No description provided for @railwirePowerCyclePurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose: Fixes glitches like overheating or memory issues without erasing settings.'**
+  String get railwirePowerCyclePurpose;
+
+  /// No description provided for @railwirePowerCycleSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps: Turn off the router, remove the battery if applicable, wait a few seconds, then reconnect power.'**
+  String get railwirePowerCycleSteps;
+
+  /// No description provided for @railwireSoftResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Soft Reset:'**
+  String get railwireSoftResetTitle;
+
+  /// No description provided for @railwireSoftResetPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose: Troubleshoots connectivity without rebooting the router.'**
+  String get railwireSoftResetPurpose;
+
+  /// No description provided for @railwireSoftResetSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps: Unplug the cable connecting the router to the modem, wait a few seconds, then reconnect. Alternatively, use the router console to restore factory settings or reset security.'**
+  String get railwireSoftResetSteps;
+
+  /// No description provided for @railwireFactoryResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When to Perform a Factory Reset'**
+  String get railwireFactoryResetTitle;
+
+  /// No description provided for @railwireFactoryResetContent.
+  ///
+  /// In en, this message translates to:
+  /// **'A factory reset wipes all custom settings and restores the router to default. It\'s useful for malfunctions or malware but should be a last resort after simpler fixes like a reboot or firmware update. Always perform a factory reset before selling or disposing of your router to protect your private information.'**
+  String get railwireFactoryResetContent;
+
+  /// No description provided for @railwireUsageSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage Session'**
+  String get railwireUsageSession;
+
+  /// No description provided for @railwireSessionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get railwireSessionActive;
+
+  /// No description provided for @railwireSessionStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Time'**
+  String get railwireSessionStartTime;
+
+  /// No description provided for @railwireSessionEndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'End Time'**
+  String get railwireSessionEndTime;
+
+  /// No description provided for @railwireSessionUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get railwireSessionUpload;
+
+  /// No description provided for @railwireSessionDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get railwireSessionDownload;
+
+  /// No description provided for @railwireSessionMac.
+  ///
+  /// In en, this message translates to:
+  /// **'MAC'**
+  String get railwireSessionMac;
+
+  /// No description provided for @railwireSessionFramedIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Framed-IP'**
+  String get railwireSessionFramedIp;
+
+  /// No description provided for @railwireSessionFramedIpv6.
+  ///
+  /// In en, this message translates to:
+  /// **'Framed-IPv6'**
+  String get railwireSessionFramedIpv6;
+
+  /// No description provided for @railwireSessionFramedIpv6Delegated.
+  ///
+  /// In en, this message translates to:
+  /// **'Framed-IPv6 Delegated'**
+  String get railwireSessionFramedIpv6Delegated;
+
+  /// No description provided for @railwireSessionId.
+  ///
+  /// In en, this message translates to:
+  /// **'Session ID'**
+  String get railwireSessionId;
+
+  /// No description provided for @railwireSessionNasIp.
+  ///
+  /// In en, this message translates to:
+  /// **'NAS IP'**
+  String get railwireSessionNasIp;
+
+  /// No description provided for @railwireSessionNasPort.
+  ///
+  /// In en, this message translates to:
+  /// **'NAS Port'**
+  String get railwireSessionNasPort;
+
+  /// No description provided for @railwireEndSession.
+  ///
+  /// In en, this message translates to:
+  /// **'End Session'**
+  String get railwireEndSession;
+
+  /// No description provided for @railwireEndSessionConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End this session?'**
+  String get railwireEndSessionConfirmTitle;
+
+  /// No description provided for @railwireEndSessionConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your internet connection will be disconnected. Your router will connect again with a new session.'**
+  String get railwireEndSessionConfirmBody;
+
+  /// No description provided for @railwireNoSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions found'**
+  String get railwireNoSessions;
+
+  /// No description provided for @railwireAboutUs.
+  ///
+  /// In en, this message translates to:
+  /// **'About us'**
+  String get railwireAboutUs;
+
+  /// No description provided for @railwireAppNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App Name'**
+  String get railwireAppNameLabel;
+
+  /// No description provided for @railwireAppNameValue.
+  ///
+  /// In en, this message translates to:
+  /// **'RailWire Subscriber'**
+  String get railwireAppNameValue;
+
+  /// No description provided for @railwireWebsiteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get railwireWebsiteLabel;
+
+  /// No description provided for @railwireViewTermsAndPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'View Terms and Privacy'**
+  String get railwireViewTermsAndPrivacy;
 }
 
 class _BssSubLocalizationsDelegate

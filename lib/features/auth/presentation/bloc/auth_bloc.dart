@@ -1,4 +1,5 @@
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
+import 'package:kfon_subscriber/core/network/railwire_api.dart';
 import 'package:kfon_subscriber/features/auth/data/model/verify_otp_model.dart';
 import 'package:kfon_subscriber/features/auth/domain/entity/verify_otp_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -52,9 +53,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final tenantId = await PreferenceUtils.getTenantId() ?? '';
       if (ApiUrls.isRailwire) {
-        final user = await PreferenceUtils.getRailwireUser();
+        // A saved user without a subscriber id can't make subscriberid
+        // calls, so it has to log in again.
+        final session = await RailwireSession.current();
         emit(
-          tenantId.isNotEmpty && user != null
+          tenantId.isNotEmpty &&
+                  session != null &&
+                  session.subscriberId.isNotEmpty
               ? const Authenticated()
               : const Unauthenticated(),
         );
@@ -166,9 +171,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     VerifyOtpRequested event,
     Emitter<AuthState> emit,
   ) async {
-    final result = await sl<RailwireAuthRepository>().verifyLoginOtp(
-      event.otp,
-    );
+    final result = await sl<RailwireAuthRepository>().verifyLoginOtp(event.otp);
     result.fold(
       (error) => emit(OtpVerificationFailed(errorMessage: error.message)),
       (_) => emit(const OtpVerified()),
@@ -182,7 +185,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     // Drives the loader on the logout sheet's Logout button.
     emit(const LogoutLoading());
     try {
-      final refreshToken = await PreferenceUtils.getRefreshToken();
+      // RailWire has no logout API, so only local data is cleared. A KFON
+      // refresh token left from an earlier login must not be sent there.
+      final refreshToken =
+          ApiUrls.isRailwire ? null : await PreferenceUtils.getRefreshToken();
       if (refreshToken != null && refreshToken.isNotEmpty) {
         final logoutResult = await authRepository.logout(refreshToken);
         await logoutResult.fold(

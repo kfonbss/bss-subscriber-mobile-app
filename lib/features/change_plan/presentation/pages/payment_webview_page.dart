@@ -19,7 +19,7 @@ import 'package:webview_flutter_plus/webview_flutter_plus.dart';
 /// - Atom → Atom's checkout script in a WebView ([AtomPayCheckout]); the
 ///   result is read from the page the backend redirects to.
 /// - A gateway page URL (RailWire's Atom) → loaded in a WebView
-///   ([UrlRedirectCheckout]); the backend's status check decides the result.
+///   ([UrlRedirectCheckout]) until the subscriber goes back; pops no result.
 /// - A gateway form (`REDIRECT_FORM`, e.g. HDFC / CCAvenue) → its fields are
 ///   posted to the gateway in a WebView ([FormRedirectCheckout]); reaching
 ///   our own domain ends it and the backend's status check decides the result.
@@ -43,6 +43,24 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
 
   /// Atom return URL the result is posted to (after the reachability fix).
   Uri? _atomReturnUri;
+
+  /// RailWire's gateway page: a page off RailWire's site (the gateway) has
+  /// loaded, and then one on it (RailWire's result page). Going back before
+  /// that asks first; after it, back just leaves.
+  bool _visitedGateway = false;
+  bool _paymentOver = false;
+
+  void _trackRailwirePage(String url) {
+    if (!(Uri.tryParse(url)?.isScheme('http') ?? false) &&
+        !(Uri.tryParse(url)?.isScheme('https') ?? false)) {
+      return;
+    }
+    if (!UrlRedirectCheckout.isRailwirePage(url)) {
+      _visitedGateway = true;
+    } else if (_visitedGateway) {
+      _paymentOver = true;
+    }
+  }
 
   @override
   void initState() {
@@ -215,26 +233,20 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     );
   }
 
-  /// Loads the gateway's page. Reaching the return host ends the payment, and
-  /// popping [RechargeStatus.paymentSuccess] then runs the status check, which
-  /// decides whether it actually succeeded.
+  /// Loads the gateway's page. As in the old RailWire app, it never closes by
+  /// itself: the subscriber goes back when done ([_onClose]), and the
+  /// recharge page reloads `onlineamount` instead of checking a result.
   Future<void> _initializeUrlCheckout() async {
     final redirect = widget.redirectEntity;
     await _createController();
 
-    void finishIfReturned(String url) {
-      if (UrlRedirectCheckout.isReturn(url, redirect)) {
-        _finish(RechargeStatus.paymentSuccess);
-      }
-    }
-
     await _controller.setNavigationDelegate(
       NavigationDelegate(
-        // The return is often a form POST, which Android doesn't pass to
-        // onNavigationRequest, so the page start is checked too.
+        // The result is often a form POST, which Android doesn't pass to
+        // onNavigationRequest, so the page start is tracked.
         onPageStarted: (String url) {
+          _trackRailwirePage(url);
           if (mounted) setState(() => _isLoading = true);
-          finishIfReturned(url);
         },
         onPageFinished: (String url) {
           if (mounted) setState(() => _isLoading = false);
@@ -245,10 +257,6 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
               uri.scheme.isNotEmpty &&
               !const {'http', 'https', 'about', 'data'}.contains(uri.scheme)) {
             _openExternalApp(request.url);
-            return NavigationDecision.prevent;
-          }
-          if (UrlRedirectCheckout.isReturn(request.url, redirect)) {
-            _finish(RechargeStatus.paymentSuccess);
             return NavigationDecision.prevent;
           }
           return NavigationDecision.navigate;
@@ -358,7 +366,44 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     if (!opened) debugPrint('❌ No app found to open: $target');
   }
 
+  /// RailWire: going back while the payment is in progress.
+  Future<bool> _confirmLeavingPayment() async {
+    final l10n = context.bssSubL10n;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text(l10n.paymentInProgressTitle),
+            content: Text(l10n.paymentInProgressMessage),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.stay),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.goBack),
+              ),
+            ],
+          ),
+    );
+    return leave ?? false;
+  }
+
   Future<void> _onClose() async {
+    // RailWire's gateway page: once RailWire's result page is reached, back
+    // just leaves, as in the old RailWire app. Before that the payment may
+    // still be under way, so it asks first. No result is returned; the
+    // recharge page reloads instead.
+    if (UrlRedirectCheckout.supports(widget.redirectEntity)) {
+      if (_finished) return;
+      if (!_paymentOver && !await _confirmLeavingPayment()) return;
+      if (!mounted || _finished) return;
+      _finished = true;
+      Navigator.of(context).pop();
+      return;
+    }
+
     final l10n = context.bssSubL10n;
 
     final shouldCancel = await showDialog<bool>(
@@ -409,8 +454,18 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
             ),
           ),
           centerTitle: true,
+          // RailWire's gateway page (only RailWire sends URL_REDIRECT) ends on
+          // RailWire's own result page, so it's left with back, not close.
           leading: IconButton(
-            icon: const Icon(Icons.close),
+            icon: Icon(
+              UrlRedirectCheckout.supports(widget.redirectEntity)
+                  ? Icons.arrow_back
+                  : Icons.close,
+            ),
+            tooltip:
+                UrlRedirectCheckout.supports(widget.redirectEntity)
+                    ? MaterialLocalizations.of(context).backButtonTooltip
+                    : null,
             onPressed: _onClose,
           ),
         ),

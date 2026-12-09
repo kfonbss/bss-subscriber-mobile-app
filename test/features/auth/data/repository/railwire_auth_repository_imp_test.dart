@@ -189,7 +189,7 @@ void main() {
     expect(await PreferenceUtils.getRailwireUser(), isNull);
   });
 
-  test('an account from another state is refused', () async {
+  test('an account from another state still logs in', () async {
     await PreferenceUtils.setTenant(
       'KL',
       'Kerala',
@@ -198,25 +198,17 @@ void main() {
 
     final result = await login(_success());
 
-    expect(result, startsWith('This account belongs to a different circle'));
+    expect(result, isNot(isA<String>()));
+  });
+
+  test('a login without a subscriberid is refused', () async {
+    final data = Map<String, dynamic>.from(
+      (_success()['data'] as Map<String, dynamic>),
+    )..remove('subscriberid');
+
+    final result = await login({'STATUS': true, 'data': data});
+
+    expect(result, isA<String>());
     expect(await PreferenceUtils.getRailwireUser(), isNull);
-  });
-
-  test('the selected state matches regardless of case', () async {
-    await PreferenceUtils.setTenant(
-      'KA',
-      'Karnataka',
-      appUrl: 'https://KA.railwire.test',
-    );
-
-    final result = await login(_success());
-
-    expect(result, isNot(isA<String>()));
-  });
-
-  test('skips the state check when no app_url is saved', () async {
-    final result = await login(_success());
-
-    expect(result, isNot(isA<String>()));
   });
 }

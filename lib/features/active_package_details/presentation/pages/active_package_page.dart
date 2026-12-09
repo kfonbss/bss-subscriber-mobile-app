@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
@@ -103,7 +104,7 @@ class _ActivePackagePageState extends State<ActivePackagePage> {
                               _AddOnTile(
                                 title: context.bssSubL10n.addonServiceTitle(
                                   addOn.serviceTypeName,
-                                  addOn.packageValue,
+                                  addOn.packageValue.rupees,
                                 ),
                                 subtitle: addOn.label,
                                 isActive: addOn.isActive,

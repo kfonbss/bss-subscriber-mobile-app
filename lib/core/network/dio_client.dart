@@ -11,6 +11,9 @@ import 'package:kfon_subscriber/core/network/interceptors/railwire_auth_intercep
 class DioClient {
   late final Dio _dio;
 
+  static const _timeout =
+      ApiUrls.isRailwire ? RailwireAuth.timeout : Duration(seconds: 10);
+
   DioClient()
     : _dio = Dio(
           BaseOptions(
@@ -18,8 +21,8 @@ class DioClient {
             // contentType: 'multipart/form-data',
             // headers: {'Content-Type': 'application/json; charset=UTF-8'},
             responseType: ResponseType.json,
-            sendTimeout: const Duration(seconds: 10),
-            receiveTimeout: const Duration(seconds: 10),
+            sendTimeout: _timeout,
+            receiveTimeout: _timeout,
           ),
         )
         ..interceptors.addAll([

@@ -39,17 +39,17 @@ class RailwireAuthRepositoryImp extends RailwireAuthRepository {
     try {
       final json = await sl<DioClient>().postRailwire(
         ApiUrls.railwireUserLoginURL,
-        data: LoginRequestParams(
-          userName: username,
-          password: password,
-        ).toMap(),
+        data:
+            LoginRequestParams(userName: username, password: password).toMap(),
         sensitive: true,
       );
 
       return _data(json).fold(Left.new, (data) async {
         final user = RailwireUserModel.fromJson(data).toEntity();
-        if (!await _isSelectedState(user)) {
-          return Left(ValidationFailure(appL10n.accountBelongsToAnotherCircle));
+        // Calls such as `lastrechhistory` need it, so a login without it
+        // isn't saved.
+        if (user.subscriberId.trim().isEmpty) {
+          return Left(ServerFailure(appL10n.invalidResponse));
         }
 
         if (RailwireAuthRepository.loginOtpEnabled) {
@@ -135,14 +135,5 @@ class RailwireAuthRepositoryImp extends RailwireAuthRepository {
   Failure _failure(dynamic message) {
     final text = message?.toString() ?? '';
     return ServerFailure(text.isNotEmpty ? text : appL10n.somethingWentWrong);
-  }
-
-  /// `userlogin` takes no state, so any account logs in from any state. Its
-  /// `stcode` is the host of the state's `app_url`.
-  Future<bool> _isSelectedState(RailwireUserEntity user) async {
-    final appUrl = await PreferenceUtils.getTenantAppUrl() ?? '';
-    final selected = Uri.tryParse(appUrl)?.host ?? '';
-    if (selected.isEmpty) return true;
-    return selected.toLowerCase() == user.stCode.toLowerCase();
   }
 }

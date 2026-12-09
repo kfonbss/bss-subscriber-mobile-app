@@ -41,7 +41,10 @@ class RazorpayCheckout {
     final params = redirect.params;
     final keyId = params['razorpayKeyId'] ?? '';
     final orderId = params['razorpayOrderId'] ?? '';
-    final amount = int.tryParse(params['amount'] ?? ''); // in paise
+    final amountText = params['amount'] ?? '';
+    // In paise. RailWire may send it as text with decimals.
+    final amount =
+        int.tryParse(amountText) ?? double.tryParse(amountText)?.round();
     if (keyId.isEmpty || orderId.isEmpty || amount == null) {
       debugPrint('❌ Razorpay checkout missing params: $params');
       return Future.value(const PaymentOutcome(RechargeStatus.paymentFailed));
@@ -85,6 +88,8 @@ class RazorpayCheckout {
 
     final primary = AppColor.kPrimaryColor.toARGB32() & 0xFFFFFF;
     razorpay.open({
+      // RailWire's own options (notes, prefill, name, ...); empty for KFON.
+      ...redirect.options,
       'key': keyId,
       'order_id': orderId,
       'amount': amount,

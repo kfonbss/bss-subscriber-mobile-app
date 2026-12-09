@@ -38,22 +38,33 @@ class RailwireTransactionRepositoryImp extends TransactionRepository {
     });
   }
 
-  /// Package, expiry, gateway and payer aren't in `recharge_history` yet.
-  TransactionEntity _toTransaction(Map<String, dynamic> json) =>
-      TransactionEntity(
-        transactionId: json['ordernumber']?.toString() ?? '',
-        bssNo: json['ordernumber']?.toString() ?? '',
-        txnReference: json['txnid']?.toString() ?? '',
-        amount: RailwireApi.toDouble(json['amount']),
-        packageName: '',
-        expiryDate: '',
-        status: json['status']?.toString() ?? '',
-        paidOn: json['order_time']?.toString() ?? '',
-        paidBy: '',
-        paymentGateway: '',
-        responseMessage: json['respmsg']?.toString() ?? '',
-        fileId: '',
-      );
+  /// Shown for a value RailWire doesn't send, e.g. a failed payment's
+  /// `ordernumber`.
+  static const _none = '—';
+
+  /// Package, expiry and payer aren't in `recharge_history` yet. A failed
+  /// payment has no `ordernumber`, so its `txnid` identifies it.
+  TransactionEntity _toTransaction(Map<String, dynamic> json) {
+    final orderNumber = _text(json['ordernumber']);
+    final txnId = _text(json['txnid']);
+    return TransactionEntity(
+      transactionId: orderNumber.isNotEmpty ? orderNumber : txnId,
+      bssNo: orderNumber.isNotEmpty ? orderNumber : _none,
+      txnReference: txnId,
+      amount: RailwireApi.toDouble(json['amount']),
+      packageName: '',
+      expiryDate: '',
+      status: _text(json['status']),
+      paidOn: _text(json['order_time']),
+      paidBy: '',
+      paymentGateway: _text(json['paymentgateway']),
+      responseMessage: _text(json['respmsg']),
+      fileId: '',
+    );
+  }
+
+  /// [value] as trimmed text; JSON `null` is empty.
+  static String _text(dynamic value) => value?.toString().trim() ?? '';
 
   bool _matches(TransactionEntity txn, TransactionFilter filter) {
     final status = filter.status;

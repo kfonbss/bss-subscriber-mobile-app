@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/data_volume_format.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
@@ -15,6 +16,13 @@ class PackageInfoCard extends StatelessWidget {
   final VoidCallback? onViewUsage;
 
   const PackageInfoCard({super.key, required this.entity, this.onViewUsage});
+
+  /// Package name and amount, e.g. "50Mbps Unlimited   ₹708.00"; the amount
+  /// is left out when there's none rather than shown as ₹0.00.
+  static String _title(ActivePackagesDetailsEntity entity) {
+    if (entity.renewalFee <= 0) return entity.packageName;
+    return '${entity.packageName}   ${entity.renewalFee.rupees}';
+  }
 
   // Design: white, radius 16, no shadow.
   static const _cardDecoration = BoxDecoration(
@@ -119,7 +127,7 @@ class PackageInfoCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${entity!.packageName}   ₹${entity!.renewalFee}',
+                              _title(entity!),
                               style: TextStyle(
                                 fontFamily: 'GeneralSans',
                                 fontSize: 14.sp,

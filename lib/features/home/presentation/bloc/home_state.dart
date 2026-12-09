@@ -15,7 +15,13 @@ class HomeInitial extends HomeState {
 }
 
 class HomeLoading extends HomeState {
-  const HomeLoading();
+  /// See [GetHomeData.showLoader].
+  final bool showLoader;
+
+  const HomeLoading({this.showLoader = false});
+
+  @override
+  List<Object?> get props => [showLoader];
 }
 
 class GetDataSuccess extends HomeState {
@@ -40,10 +46,16 @@ class GetPlansSuccess extends HomeState {
 class GetDataFailure extends HomeState {
   final String errorMessage;
 
-  const GetDataFailure({required this.errorMessage});
+  /// RailWire only: the session has ended, so the user must log in again.
+  final bool sessionExpired;
+
+  const GetDataFailure({
+    required this.errorMessage,
+    this.sessionExpired = false,
+  });
 
   @override
-  List<Object?> get props => [errorMessage];
+  List<Object?> get props => [errorMessage, sessionExpired];
 }
 
 class GetPlansFailure extends HomeState {

@@ -48,6 +48,9 @@ class RailwirePlan {
     data: '',
     validity: 0,
     planType: '',
+    // RailWire sends no package type. toPackageInfoEntity needs one (it's
+    // non-null there), so it gets the same empty type toPackageInfo uses.
+    packageType: PackageTypeModel.fromJson(const {}).toEntity(),
   );
 }
 
@@ -71,12 +74,25 @@ class RailwirePlanChangePreview {
   /// `applyplan_subscirber` pays the change from.
   final double currentBalance;
 
+  /// Whether the API sent `tot_details.curr_bal` at all (the old app only
+  /// shows the balance rows when it's sent).
+  final bool hasCurrentBalance;
+
+  /// `tot_details.adv_bal`; null when the API doesn't send it.
+  final double? advanceBalance;
+
+  /// The current end date as the API sends it (`curr_validity`).
+  final String currentValidity;
+
   const RailwirePlanChangePreview({
     required this.newPlanFee,
     required this.totalDays,
     required this.newValidity,
     required this.message,
     this.currentBalance = 0,
+    this.hasCurrentBalance = false,
+    this.advanceBalance,
+    this.currentValidity = '',
   });
 
   /// [fallbackFee] (the plan's `renewalfee`) is used when `new_pf` is missing.
@@ -97,6 +113,12 @@ class RailwirePlanChangePreview {
       newValidity: json['new_validity']?.toString().trim() ?? '',
       message: json['Message']?.toString().trim() ?? '',
       currentBalance: RailwireApi.toDouble(details['curr_bal']),
+      hasCurrentBalance: details['curr_bal'] != null,
+      advanceBalance:
+          details['adv_bal'] == null
+              ? null
+              : RailwireApi.toDouble(details['adv_bal']),
+      currentValidity: json['curr_validity']?.toString().trim() ?? '',
     );
   }
 }
@@ -166,6 +188,10 @@ class RailwirePackageChangeModel {
 
   /// Changes the current plan to [packageId] with `applyplan_subscirber`, paid
   /// from the current balance. Returns the API's message.
+  ///
+  /// `sub_status` is always "1" here, as the old RailWire app sends it
+  /// (`plan_upgrade_repository.upgradeApplyPlan`); only `verifyplanchange`
+  /// gets the current [currentSubStatus].
   Future<Either<Failure, String>> apply(String packageId) async {
     final result = await RailwireApi.post(
       ApiUrls.railwireApplyPlanURL,
@@ -173,6 +199,7 @@ class RailwirePackageChangeModel {
         ...session.bySubscriberId,
         'oldpkgid': currentPackageId,
         'packageid': packageId,
+        'sub_status': '1',
       },
     );
     return result.map((data) => data['Message']?.toString().trim() ?? '');

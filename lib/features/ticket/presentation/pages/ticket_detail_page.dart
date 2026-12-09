@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
@@ -607,6 +608,14 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                                 );
                               }
 
+                              // RailWire: images open under "Image Preview".
+                              final String? railwireTitle =
+                                  ApiUrls.isRailwire &&
+                                          files.first.fileType.toUpperCase() ==
+                                              'IMAGE'
+                                      ? context.bssSubL10n.imagePreview
+                                      : null;
+
                               return GestureDetector(
                                 onTap: () {
                                   if (files.length == 1) {
@@ -626,6 +635,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                                                       ? a.fileUrl
                                                       : null,
                                               fileId: a.fileId,
+                                              title: railwireTitle,
                                               fileName: label,
                                               fileExtension:
                                                   a.fileType.toUpperCase() ==
@@ -649,8 +659,10 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
                                         builder:
                                             (context) => FilePreviewPage(
                                               files: files,
-                                              title: context.bssSubL10n
-                                                  .labelPreviews(label),
+                                              title:
+                                                  railwireTitle ??
+                                                  context.bssSubL10n
+                                                      .labelPreviews(label),
                                               fileName: label,
                                               fileExtension: '',
                                             ),

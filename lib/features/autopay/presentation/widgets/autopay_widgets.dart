@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/features/autopay/domain/entity/autopay_entity.dart';
@@ -24,14 +25,8 @@ TextStyle autopayText(
   decorationColor: color,
 );
 
-final NumberFormat _currency = NumberFormat.currency(
-  locale: 'en_IN',
-  symbol: '₹ ',
-  decimalDigits: 2,
-);
-
-/// ₹ amount in Indian grouping, e.g. `₹ 1,599.00`.
-String formatAutopayAmount(double amount) => _currency.format(amount);
+/// ₹ amount in the app's format, e.g. `₹1,599.00`.
+String formatAutopayAmount(double amount) => amount.rupees;
 
 /// White card with the soft shadow used across the Autopay screens.
 class AutopayCard extends StatelessWidget {

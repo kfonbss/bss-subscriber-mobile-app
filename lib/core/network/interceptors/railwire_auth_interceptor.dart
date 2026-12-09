@@ -12,14 +12,17 @@ class RailwireAuth {
 
   static const authScheme = 'Bearer';
 
+  /// RailWire can take over 10s to answer, e.g. `userlogin` on UAT.
+  static const timeout = Duration(seconds: 30);
+
   /// Has no interceptors, so the login and the retried requests can't re-enter
   /// [RailwireAuthInterceptor].
   static final Dio dio = Dio(
     BaseOptions(
       baseUrl: ApiUrls.railwireBaseURL,
       responseType: ResponseType.json,
-      sendTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      sendTimeout: timeout,
+      receiveTimeout: timeout,
     ),
   );
 

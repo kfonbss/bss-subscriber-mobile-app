@@ -10,6 +10,7 @@ import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online
 import 'package:kfon_subscriber/features/change_plan/data/repository/railwire_change_plan_repository_imp.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/params/recharge_change_plan_params.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/params/subscriber_discount_request_params.dart';
+import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/razorpay_checkout.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/url_redirect_checkout.dart';
 import 'package:kfon_subscriber/service_locator.dart';
 
@@ -89,7 +90,7 @@ void main() {
     );
   });
 
-  test('Atom opens the PAYGATEWAY url and returns to RailWire', () async {
+  test('Atom opens the PAYGATEWAY url', () async {
     final fake = await client({
       prepare: {
         'STATUS': true,
@@ -106,11 +107,22 @@ void main() {
     });
     expect(redirect.actionUrl, paymentUrl);
     expect(UrlRedirectCheckout.supports(redirect), isTrue);
+  });
+
+  test('RailWire result pages are told apart from the gateway', () {
     expect(
-      UrlRedirectCheckout.isReturn('https://ka.railwire.co.in/x', redirect),
+      UrlRedirectCheckout.isRailwirePage('https://ka.railwire.co.in/x'),
       isTrue,
     );
-    expect(UrlRedirectCheckout.isReturn(paymentUrl, redirect), isFalse);
+    expect(
+      UrlRedirectCheckout.isRailwirePage('https://railwire.co.in/result'),
+      isTrue,
+    );
+    expect(UrlRedirectCheckout.isRailwirePage(paymentUrl), isFalse);
+    expect(
+      UrlRedirectCheckout.isRailwirePage('https://notrailwire.co.in/x'),
+      isFalse,
+    );
   });
 
   test('other gateways are not available', () async {
@@ -121,40 +133,98 @@ void main() {
     expect(result.isLeft(), isTrue);
   });
 
-  test('Razorpay sends slno, reports the payment, then checks it', () async {
+  group('as the old RailWire app', () {
     const razorpayPrepare = 'Newsubapp_api/prepare_razorpay_gate_way';
-    const razorpayResponse = 'Newsubapp_api/razorpayresponse';
-    const razorpayCheck = 'Newsubapp_api/razorpay_trans_check';
-    final fake = await client({
-      razorpayPrepare: {
-        'STATUS': true,
-        'data': {
-          'status': true,
-          'PAYGATEWAY': 'https://pages.razorpay.com/x',
-          'ordernumber': 'RZP1',
+    const onlineAmount = 'Newsubapp_api/onlineamount';
+    const options = {
+      'key': 'rzp_test_key',
+      'amount': '11800',
+      'currency': 'INR',
+      'name': 'RailWire',
+      'order_id': 'order_RZP1',
+      'callback_url': 'https://ka.railwire.co.in/callback',
+      'prefill': {'name': 'User', 'email': 'a@b.c', 'contact': '9100240047'},
+      'notes': {'order_id': '55001', 'state_code': 'KA', 'rstatebss': 'x'},
+    };
+
+    test('Razorpay opens the SDK with the options, then checks the '
+        'onlineamount transcationid with atom_trans_check', () async {
+      final fake = await client({
+        razorpayPrepare: {
+          'STATUS': true,
+          'data': {'STATUS': true, 'Message': options},
         },
-      },
-      razorpayResponse: {
-        'STATUS': true,
-        'data': {'STATUS': 'OK', 'Message': 'Recharge Successfully'},
-      },
-      razorpayCheck: {
-        'STATUS': true,
-        'data': {'status': true, 'Message': 'Transaction Successful'},
-      },
+        onlineAmount: {
+          'STATUS': true,
+          'data': {
+            'status': true,
+            'onpending': 'notpending',
+            'transcationid': '55001',
+          },
+        },
+        check: {'STATUS': false, 'msg': 'Transaction Successful'},
+      });
+
+      final prepared = await repository.rechargeChangePlan(_params('RAZORPAY'));
+      final response = prepared.fold((l) => fail(l.message), (r) => r);
+      final redirect = response.redirect!;
+
+      expect(fake.requests[razorpayPrepare], {
+        'stcode': 'ka.railwire.co.in',
+        'username': 'ka.user',
+      });
+      expect(RazorpayCheckout.supports(redirect), isTrue);
+      expect(redirect.params['razorpayKeyId'], 'rzp_test_key');
+      expect(redirect.params['razorpayOrderId'], 'order_RZP1');
+      expect(redirect.params['amount'], '11800');
+      expect(redirect.options['notes'], options['notes']);
+      expect(redirect.options['prefill'], options['prefill']);
+
+      final result = await repository.getRechargePaymentStatus(
+        response.orderId,
+      );
+      final status = result.fold((l) => fail(l.message), (r) => r);
+
+      expect((fake.requests[check] as Map)['ordernumber'], '55001');
+      expect(status.paymentStatus, 'SUCCESS');
+      expect(status.gatewayType, 'RAZORPAY');
     });
 
-    final prepared = await repository.rechargeChangePlan(_params('RAZORPAY'));
-    final orderId = prepared.fold((l) => fail(l.message), (r) => r.orderId);
-    final result = await repository.getRechargePaymentStatus(orderId);
-    final status = result.fold((l) => fail(l.message), (r) => r);
+    test('Razorpay shows the API message when it is refused', () async {
+      await client({
+        razorpayPrepare: {
+          'STATUS': false,
+          'msg': 'Sorry! Razorpay recharge is not support in app',
+        },
+      });
 
-    expect((fake.requests[razorpayPrepare] as Map)['slno'], '104870');
-    expect((fake.requests[razorpayResponse] as Map)['ordernumber'], 'RZP1');
-    expect((fake.requests[razorpayCheck] as Map)['ordernumber'], 'RZP1');
-    expect(fake.requests.containsKey(check), isFalse);
-    expect(status.paymentStatus, 'SUCCESS');
-    expect(status.gatewayType, 'RAZORPAY');
+      final result = await repository.rechargeChangePlan(_params('RAZORPAY'));
+
+      expect(
+        result.fold((l) => l.message, (_) => ''),
+        'Sorry! Razorpay recharge is not support in app',
+      );
+    });
+
+    test('a pending payment is checked and no new payment starts', () async {
+      final fake = await client({
+        onlineAmount: {
+          'STATUS': true,
+          'data': {
+            'status': true,
+            'onpending': 'pending',
+            'transcationid': '55002',
+          },
+        },
+        check: {'STATUS': false, 'msg': 'Transaction Pending'},
+      });
+
+      final result = await repository.rechargeChangePlan(_params('ATOM'));
+
+      expect(result.isLeft(), isTrue);
+      expect((fake.requests[check] as Map)['ordernumber'], '55002');
+      expect(fake.requests.containsKey(prepare), isFalse);
+    });
   });
 
   test('looks up the new order and reads a successful check', () async {
@@ -338,6 +408,7 @@ void main() {
         'subscriberid': '1001',
         'oldpkgid': '104870',
         'packageid': '105052',
+        'sub_status': '1',
       });
     });
 
@@ -406,6 +477,43 @@ void main() {
         ),
       ]),
     ]);
+
+    test('Razorpay is hidden even when razorpay_enabled is 1', () async {
+      await counting({
+        'STATUS': true,
+        'data': {
+          'status': true,
+          'razorpay_enabled': '1',
+          'atom_enabled': '1',
+          'razorpayamnt': '824.82',
+        },
+      });
+
+      final result = await repository.getPaymentGateways();
+      final codes = result.fold(
+        (l) => fail(l.message),
+        (gateways) => gateways.map((g) => g.code).toList(),
+      );
+
+      expect(codes, ['ATOM']);
+    });
+
+    test('a renewal summary needs only onlineamount', () async {
+      final fake = await counting(ok);
+
+      final result = await repository.getSubscriberDiscounts([
+        SubscriberDiscountRequestParams(
+          subscriberId: '1001',
+          packageId: '104870',
+          isRenewal: true,
+        ),
+      ]);
+
+      final summary = result.fold((l) => fail(l.message), (r) => r.single);
+      expect(summary.finalAmount, 824.82);
+      expect(fake.calls[onlineAmount], 1);
+      expect(fake.calls.containsKey(packageChange), isFalse);
+    });
 
     test('gateways and order summary share one call', () async {
       final fake = await counting(ok);

@@ -10,6 +10,8 @@ import 'package:kfon_subscriber/features/auth/domain/repository/railwire_auth_re
 import 'package:kfon_subscriber/features/auth/domain/repository/tenant_repository.dart';
 import 'package:kfon_subscriber/features/change_plan/data/repository/change_plan_repository_imp.dart';
 import 'package:kfon_subscriber/features/change_plan/data/repository/railwire_change_plan_repository_imp.dart';
+import 'package:kfon_subscriber/features/change_plan/data/repository/railwire_plan_change_repository_imp.dart';
+import 'package:kfon_subscriber/features/change_plan/domain/repository/railwire_plan_change_repository.dart';
 import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online_amount_source.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/repository/change_plan_repository.dart';
 import 'package:kfon_subscriber/features/data_usage/data/repository/data_usage_repository_imp.dart';
@@ -60,6 +62,10 @@ void setUpServiceLocator() {
   if (ApiUrls.isRailwire) {
     sl.registerLazySingleton<RailwireOnlineAmountSource>(
       () => RailwireOnlineAmountSource(),
+    );
+    // Plan change without a payment step, as the old RailWire app.
+    sl.registerLazySingleton<RailwirePlanChangeRepository>(
+      () => RailwirePlanChangeRepositoryImp(),
     );
   }
 

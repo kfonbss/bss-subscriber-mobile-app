@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/constant/mis_constant.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,6 +20,7 @@ import 'package:kfon_subscriber/features/ticket/presentation/pages/create_ticket
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/shared/widgets/common_bottom_sheet.dart';
 import 'package:kfon_subscriber/shared/widgets/help_option_card.dart';
+import 'package:kfon_subscriber/shared/widgets/railwire_help_contacts.dart';
 import 'package:kfon_subscriber/shared/widgets/tabbar_material_widget.dart';
 import 'package:kfon_subscriber/core/constant/app_assets.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
@@ -203,7 +205,7 @@ class _MainPageState extends State<MainPage> {
     showAppModalBottomSheet<void>(
       context: context,
       builder: (BuildContext sheetContext) {
-        return Container(
+        final sheet = Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(
@@ -234,49 +236,53 @@ class _MainPageState extends State<MainPage> {
                   fontFamily: 'GeneralSans',
                 ),
               ),
-              SizedBox(height: 30.h),
-              // Three Action Buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: HelpOptionCard(
-                      icon: AppAssets.chat,
-                      label: context.bssSubL10n.chatWithUs,
-                      containerWidth: 98.w,
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _gotoChatPage(context.bssSubL10n.chatWithUs);
-                      },
+              // RailWire has no chat or callback, so it skips these three.
+              if (!ApiUrls.isRailwire) ...[
+                SizedBox(height: 30.h),
+                // Three Action Buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: HelpOptionCard(
+                        icon: AppAssets.chat,
+                        label: context.bssSubL10n.chatWithUs,
+                        containerWidth: 98.w,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _gotoChatPage(context.bssSubL10n.chatWithUs);
+                        },
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 20.w),
-                  Flexible(
-                    child: HelpOptionCard(
-                      icon: AppAssets.chatWithAi,
-                      label: context.bssSubL10n.chatwithAI,
-                      containerWidth: 99.w,
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _gotoChatPage(context.bssSubL10n.chatwithAI);
-                      },
+                    SizedBox(width: 20.w),
+                    Flexible(
+                      child: HelpOptionCard(
+                        icon: AppAssets.chatWithAi,
+                        label: context.bssSubL10n.chatwithAI,
+                        containerWidth: 99.w,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          _gotoChatPage(context.bssSubL10n.chatwithAI);
+                        },
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 20.w),
-                  Flexible(
-                    child: HelpOptionCard(
-                      icon: AppAssets.callback,
-                      label: context.bssSubL10n.callBack,
-                      containerWidth: 98.w,
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        showCallbackConfirmation(context);
-                      },
+                    SizedBox(width: 20.w),
+                    Flexible(
+                      child: HelpOptionCard(
+                        icon: AppAssets.callback,
+                        label: context.bssSubL10n.callBack,
+                        containerWidth: 98.w,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          showCallbackConfirmation(context);
+                        },
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 24.h),
+                  ],
+                ),
+                SizedBox(height: 24.h),
+              ] else
+                SizedBox(height: 24.h),
               // Create Ticket Button (Outlined)
               SecondaryButton(
                 label: context.bssSubL10n.createTicket,
@@ -297,27 +303,52 @@ class _MainPageState extends State<MainPage> {
                 },
               ),
               SizedBox(height: 13.h),
-              // Talk to our Agent Button (Filled)
-              PrimaryButton(
-                label: context.bssSubL10n.talkToOurAgent,
-                isLoading: false,
-                borderRadius: 10,
-                height: 52.h,
-                textStyle: _filledButtonLabelStyle,
-                onClicked: () async {
-                  Navigator.pop(sheetContext);
-                  final phoneNumber = AppBrand.isRailWire
-                      ? MisConstant.kRailWireTalkAgent
-                      : MisConstant.kKfonTalkAgent;
-                  final uri = Uri(scheme: 'tel', path: phoneNumber);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                },
-              ),
+              // RailWire: the toll-free line (as in the old app), then the
+              // Appellate Authority for escalations.
+              if (ApiUrls.isRailwire) ...[
+                PrimaryButton(
+                  label:
+                      '${context.bssSubL10n.railwireCallTollFree} · '
+                      '${RailwireContacts.tollFreeDisplay}',
+                  isLoading: false,
+                  borderRadius: 10,
+                  height: 52.h,
+                  textStyle: _filledButtonLabelStyle,
+                  onClicked: () {
+                    Navigator.pop(sheetContext);
+                    RailwireContacts.call(RailwireContacts.tollFree);
+                  },
+                ),
+                SizedBox(height: 20.h),
+                RailwireAppellateContacts(
+                  onOpen: () => Navigator.pop(sheetContext),
+                ),
+              ] else
+                // Talk to our Agent Button (Filled)
+                PrimaryButton(
+                  label: context.bssSubL10n.talkToOurAgent,
+                  isLoading: false,
+                  borderRadius: 10,
+                  height: 52.h,
+                  textStyle: _filledButtonLabelStyle,
+                  onClicked: () async {
+                    Navigator.pop(sheetContext);
+                    final phoneNumber = AppBrand.isRailWire
+                        ? MisConstant.kRailWireTalkAgent
+                        : MisConstant.kKfonTalkAgent;
+                    final uri = Uri(scheme: 'tel', path: phoneNumber);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                ),
             ],
           ),
         );
+        // RailWire's sheet is taller, so it scrolls on small screens.
+        return ApiUrls.isRailwire
+            ? SingleChildScrollView(child: sheet)
+            : sheet;
       },
     );
   }

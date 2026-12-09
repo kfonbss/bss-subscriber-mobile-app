@@ -114,11 +114,11 @@
   "servicesOffered": "Services Offered",
   "activePackageTitle": "Active Package",
   "activeAddOns": "Active Add-ons",
-  "addonServiceTitle": "+{serviceTypeName}   ₹{amount}",
+  "addonServiceTitle": "+{serviceTypeName}   {amount}",
   "@addonServiceTitle": {
     "placeholders": {
       "serviceTypeName": { "type": "String" },
-      "amount": { "type": "double" }
+      "amount": { "type": "String" }
     }
   },
   "activeStatus": "Active",
@@ -499,7 +499,7 @@
   "topUpSuccessMessage": "Thank you. your payment has been successfully received with the following details. Please quote you transaction reference number for any quueries relating to this request.",
   "topUpNote": "Note : Paymnet will be creadited to your Rconverge Billing acoount within 3 Working Days",
   "topUpFailed": "Top-Up Failed",
-  "topUpFailedMessage": "Your recharge of ₹{amount} could not be completed.",
+  "topUpFailedMessage": "Your recharge of {amount} could not be completed.",
   "@topUpFailedMessage": {
     "placeholders": {
       "amount": { "type": "String" }
@@ -532,7 +532,7 @@
 
   "payNow": "Pay Now",
   "rechargeSuccessful": "Recharge Successful!",
-  "rechargeSuccessMessage": "Your recharge of ₹{amount} has been completed successfully.",
+  "rechargeSuccessMessage": "Your recharge of {amount} has been completed successfully.",
   "@rechargeSuccessMessage": {
     "placeholders": {
       "amount": { "type": "String" }
@@ -545,7 +545,7 @@
     }
   },
   "rechargeFailed": "Recharge Failed",
-  "rechargeFailedMessage": "Your recharge of ₹{amount} could not be completed.",
+  "rechargeFailedMessage": "Your recharge of {amount} could not be completed.",
    "@rechargeFailedMessage": {
     "placeholders": {
       "amount": { "type": "String" }
@@ -822,7 +822,7 @@
   "noStatesFound": "No states found",
   "continueText": "Continue",
   "failedToLoadTapToRetry": "Failed to load. Tap to retry",
-  "insufficientWalletBalance": "Insufficient wallet balance. ₹{amount} will be charged online. Please select an online payment method also.",
+  "insufficientWalletBalance": "Insufficient wallet balance. {amount} will be charged online. Please select an online payment method also.",
   "@insufficientWalletBalance": {
     "placeholders": {
       "amount": {
@@ -1145,9 +1145,23 @@
   "payments": "Payments",
   "failedToLoadPreview": "Failed to load preview",
   "noAccessContactSupport": "You do not have access to this app. Please contact support.",
-  "accountBelongsToAnotherCircle": "This account belongs to a different circle. Please select your circle and try again.",
   "noRegisteredMobileNumber": "No mobile number is registered for this account. Please contact support.",
   "paymentNotConfirmed": "the payment status could not be confirmed yet. If money was debited, please check Transactions after a few minutes.",
+  "previousPaymentPending": "your previous payment is still being processed. Please check Transactions after a few minutes before paying again.",
+  "checkStatus": "Check Status",
+  "paymentStatusUpdated": "Payment status updated.",
+  "paymentStillProcessing": "Your payment is still being processed. Please check again after some time.",
+  "orderNumberNotFound": "Order number not found.",
+  "paymentStatusCheckFailed": "Unable to check the payment status. Please try again.",
+  "rechargeNotAvailable": "Recharge is not available right now.",
+  "rechargeDetailsLoadFailed": "Couldn't load recharge details. Please try again.",
+  "rechargeNotAvailableYet": "Recharge not available yet",
+  "previousPaymentProcessingCheckStatus": "Your previous payment is being processed. Tap Check Status to update it.",
+  "paymentInProgressTitle": "Payment in progress",
+  "paymentInProgressMessage": "If you go back now, your payment may not complete. Do you want to go back?",
+  "stay": "Stay",
+  "rechargeSuccessPlanUpdated": "Recharge successful. Your plan has been updated.",
+  "paymentProcessingOpenRecharge": "Your payment is being processed. Open Recharge and tap Check Status to update it.",
   "currentPasswordIncorrect": "Current password is incorrect.",
   "changePlanPaymentUnavailable": "a plan change can only be paid from your balance. Select the wallet, or contact support if your balance isn't enough.",
   "invalidResponse": "Invalid response",
@@ -1222,5 +1236,63 @@
   "reason": "Reason",
   "enterReason": "Enter Reason",
   "pleaseEnterReason": "Please enter reason",
-  "done": "Done"
+  "done": "Done",
+  "planChangeDetails": "Plan Change Details",
+  "newPlan": "New Plan",
+  "currentBalance": "Current Balance",
+  "advanceBalance": "Advance Balance",
+  "currentValidity": "Current Validity",
+  "newValidity": "New Validity",
+  "agreeToPlanChange": "I agree to change to this plan and its validity",
+  "confirmPlanChange": "Confirm Plan Change",
+  "planChangedSuccessfully": "Your plan has been changed successfully.",
+  "planNoLongerAvailable": "This plan is no longer available. Please choose another plan.",
+  "agreeToPlanChangeOnly": "I agree to change to this plan",
+  "planChangeExpiredNote": "Your current plan has expired. After the change, recharge to activate the new plan.",
+  "railwireCallTollFree": "Call Toll Free",
+  "railwireStillNotResolved": "Still not resolved?",
+  "railwireAppellateHint": "Write to or call the Appellate Authority.",
+  "railwireTicketImageInstructions": "*You can attach one image in JPG, JPEG or PNG format. The maximum allowed file size is 2MB.",
+  "railwireTicketImageTypeError": "Please select a JPG, JPEG or PNG image.",
+  "imagePreview": "Image Preview",
+  "railwireFileSizeMustBeLess": "File size must be less than 2MB",
+  "railwireSelfCareTitle": "Self Care",
+  "railwireResetRouter": "How to reset router",
+  "railwireClearSession": "Clear your session",
+  "railwireTollFreeHelpline": "Toll free helpline",
+  "railwireResetGuideTitle": "How to Reset Your Wi-Fi Router",
+  "railwireResetGuideIntro": "Resetting your Wi-Fi router can resolve connectivity issues and restore original settings. Here's a guide:",
+  "railwireHardResetTitle": "1. Hard Reset:",
+  "railwireHardResetPurpose": "Purpose: Forgotten passwords or starting fresh.",
+  "railwireHardResetSteps": "Steps: Turn on the router, press and hold the reset button (back or bottom) for 30 seconds, release and wait for the router to reboot.",
+  "railwirePowerCycleTitle": "2. Power Cycling:",
+  "railwirePowerCyclePurpose": "Purpose: Fixes glitches like overheating or memory issues without erasing settings.",
+  "railwirePowerCycleSteps": "Steps: Turn off the router, remove the battery if applicable, wait a few seconds, then reconnect power.",
+  "railwireSoftResetTitle": "3. Soft Reset:",
+  "railwireSoftResetPurpose": "Purpose: Troubleshoots connectivity without rebooting the router.",
+  "railwireSoftResetSteps": "Steps: Unplug the cable connecting the router to the modem, wait a few seconds, then reconnect. Alternatively, use the router console to restore factory settings or reset security.",
+  "railwireFactoryResetTitle": "When to Perform a Factory Reset",
+  "railwireFactoryResetContent": "A factory reset wipes all custom settings and restores the router to default. It's useful for malfunctions or malware but should be a last resort after simpler fixes like a reboot or firmware update. Always perform a factory reset before selling or disposing of your router to protect your private information.",
+  "railwireUsageSession": "Usage Session",
+  "railwireSessionActive": "Active",
+  "railwireSessionStartTime": "Start Time",
+  "railwireSessionEndTime": "End Time",
+  "railwireSessionUpload": "Upload",
+  "railwireSessionDownload": "Download",
+  "railwireSessionMac": "MAC",
+  "railwireSessionFramedIp": "Framed-IP",
+  "railwireSessionFramedIpv6": "Framed-IPv6",
+  "railwireSessionFramedIpv6Delegated": "Framed-IPv6 Delegated",
+  "railwireSessionId": "Session ID",
+  "railwireSessionNasIp": "NAS IP",
+  "railwireSessionNasPort": "NAS Port",
+  "railwireEndSession": "End Session",
+  "railwireEndSessionConfirmTitle": "End this session?",
+  "railwireEndSessionConfirmBody": "Your internet connection will be disconnected. Your router will connect again with a new session.",
+  "railwireNoSessions": "No sessions found",
+  "railwireAboutUs": "About us",
+  "railwireAppNameLabel": "App Name",
+  "railwireAppNameValue": "RailWire Subscriber",
+  "railwireWebsiteLabel": "Website",
+  "railwireViewTermsAndPrivacy": "View Terms and Privacy"
 }

@@ -7,6 +7,8 @@ import 'package:kfon_subscriber/features/change_plan/presentation/bloc/seasonal_
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/seasonal_plan_state.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/seasonal_plan_tile.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/speed_filter_sheet.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
+import 'package:kfon_subscriber/features/change_plan/presentation/pages/railwire_plan_change_page.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/recharge_page.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/service_locator.dart';
@@ -563,15 +565,28 @@ class _SeasonalPlanViewState extends State<_SeasonalPlanView> {
                                 context,
                                 MaterialPageRoute<void>(
                                   builder:
-                                      (_) => BlocProvider.value(
-                                        value: context.read<SeasonalPlanBloc>(),
-                                        child: RechargePage(
-                                          isChangePlan: true,
-                                          package:
-                                              state.selectedPackage!
-                                                  .toPackageInfoEntity(),
-                                        ),
-                                      ),
+                                      (_) =>
+                                          // RailWire changes plan without a
+                                          // payment step, as its old app.
+                                          ApiUrls.isRailwire
+                                              ? RailwirePlanChangePage(
+                                                package:
+                                                    state.selectedPackage!
+                                                        .toPackageInfoEntity(),
+                                              )
+                                              : BlocProvider.value(
+                                                value:
+                                                    context
+                                                        .read<
+                                                          SeasonalPlanBloc
+                                                        >(),
+                                                child: RechargePage(
+                                                  isChangePlan: true,
+                                                  package:
+                                                      state.selectedPackage!
+                                                          .toPackageInfoEntity(),
+                                                ),
+                                              ),
                                 ),
                               );
                             },

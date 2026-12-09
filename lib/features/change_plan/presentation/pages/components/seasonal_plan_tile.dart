@@ -1,3 +1,4 @@
+import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/package_entity.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
@@ -27,9 +28,6 @@ class SeasonalPlanTile extends StatelessWidget {
   static String _wrappablePlanName(String name) =>
       name.replaceAllMapped(RegExp(r'[-_/]'), (m) => '${m[0]}\u200B');
 
-  static String _formatRupee(double amount, {int decimals = 2}) {
-    return '₹${amount.toStringAsFixed(decimals)}';
-  }
 
   /// Offer / promo chrome driven only by API-derived [package] fields.
   static bool _hasOfferChrome(PackageEntity p) {
@@ -198,7 +196,7 @@ class SeasonalPlanTile extends StatelessWidget {
                       children: [
                         if (showStrikethrough)
                           Text(
-                            _formatRupee(list),
+                            list.rupees,
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.fade,
@@ -214,7 +212,7 @@ class SeasonalPlanTile extends StatelessWidget {
                           ),
                         if (showStrikethrough) SizedBox(height: 4.h),
                         Text(
-                          '₹ ${package.price.toStringAsFixed(2)}',
+                          package.price.rupees,
                           maxLines: 1,
                           softWrap: false,
                           style: TextStyle(

@@ -6,6 +6,11 @@ class SubscriberDiscountRequestParams {
   final bool referral;
   final String? referralCode;
 
+  /// Renewing the current plan (the Recharge page), not changing to
+  /// [packageId]. Only RailWire reads it, to skip its plan-change lookup.
+  /// Not sent to any API.
+  final bool isRenewal;
+
   const SubscriberDiscountRequestParams({
     required this.subscriberId,
     required this.packageId,
@@ -13,6 +18,7 @@ class SubscriberDiscountRequestParams {
     this.paymentMode,
     this.referral = false,
     this.referralCode,
+    this.isRenewal = false,
   });
 
   /// Sends JSON `null` when optional values are absent or blank (API contract).

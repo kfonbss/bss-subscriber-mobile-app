@@ -17,6 +17,7 @@ import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online
 import 'package:kfon_subscriber/features/home/data/repository/railwire_home_repository_imp.dart';
 import 'package:kfon_subscriber/features/invoice_list/data/repository/railwire_invoice_repository_imp.dart';
 import 'package:kfon_subscriber/features/profile/data/repository/railwire_profile_repository_imp.dart';
+import 'package:kfon_subscriber/features/self_care/data/railwire_session_source.dart';
 import 'package:kfon_subscriber/features/ticket/data/model/add_note_req.dart';
 import 'package:kfon_subscriber/features/ticket/data/model/rate_ticket_req.dart';
 import 'package:kfon_subscriber/features/ticket/data/model/submit_ticket_req.dart';
@@ -185,13 +186,23 @@ void main() {
     expect(home.packageDetails!.packageInfoEntity.id, '104870');
   });
 
-  test('home fails when the package call fails', () async {
+  test('a refused package call ends the session, as in the old app', () async {
     client.responses['Newsubapp_api/userprofile'] = _ok(_profile);
     client.responses['Newsubapp_api/currentpackage'] = _denied;
 
     final result = await RailwireHomeRepositoryImp(onlineAmount: RailwireOnlineAmountSource()).getHomePageData();
 
-    expect(result.fold((l) => l.message, (_) => ''), 'Invalid parameters!');
+    expect(result.fold((l) => l, (_) => null), isA<AuthFailure>());
+  });
+
+  test('a network error on the package call does not end the session', () async {
+    client.responses['Newsubapp_api/userprofile'] = _ok(_profile);
+    // No currentpackage response: the fake client throws, like a lost call.
+
+    final result = await RailwireHomeRepositoryImp(onlineAmount: RailwireOnlineAmountSource()).getHomePageData();
+
+    expect(result.fold((l) => l, (_) => null), isNot(isA<AuthFailure>()));
+    expect(result.isLeft(), isTrue);
   });
 
   test('an expired package has no days left', () async {
@@ -300,6 +311,55 @@ void main() {
     expect(page.isLast, isTrue);
   });
 
+  test('transactions read the gateway; a failed one has no order number',
+      () async {
+    // Rows from the updated recharge_history response.
+    client.responses['Newsubapp_api/recharge_history'] = _ok({
+      'recharge_details': [
+        {
+          'order_time': '2026-12-08 17:10:59',
+          'amount': '708.00',
+          'txnid': 'YWU7413U2U34920261208171058KA',
+          'status': 'Success',
+          'ordernumber': '11000001272697',
+          'respcode': null,
+          'respmsg': '',
+          'paymentgateway': 'Atom',
+        },
+        {
+          'order_time': '2026-12-08 13:05:08',
+          'amount': '708.00',
+          'txnid': 'ULA8385E4Y46020261208130508KA',
+          'status': 'Failed',
+          'ordernumber': null,
+          'respcode': null,
+          'respmsg': null,
+          'paymentgateway': 'Atom',
+        },
+      ],
+    });
+
+    final page = _right(
+      await RailwireTransactionRepositoryImp().getTransactions(
+        page: 0,
+        size: 10,
+      ),
+    );
+    final [success, failed] = page.transactions;
+
+    expect(success.paymentGateway, 'Atom');
+    expect(success.bssNo, '11000001272697');
+    expect(success.transactionId, '11000001272697');
+    expect(success.txnReference, 'YWU7413U2U34920261208171058KA');
+    expect(success.amount, 708);
+
+    expect(failed.paymentGateway, 'Atom');
+    expect(failed.status, 'Failed');
+    expect(failed.bssNo, '—');
+    expect(failed.transactionId, 'ULA8385E4Y46020261208130508KA');
+    expect(failed.responseMessage, '');
+  });
+
   test('data usage splits active sessions and converts octets', () async {
     final now = DateTime.now();
     String at(Duration ago) => now.subtract(ago).toIso8601String();
@@ -347,7 +407,12 @@ void main() {
 
     void stubLists() {
       client.responses['Newsubapp_api/sub_opentickets'] = _ok({
-        'tickets_data': [_ticket('25', '2024-06-26 11:10:12', 'open')],
+        'tickets_data': [
+          {
+            ..._ticket('25', '2024-06-26 11:10:12', 'open'),
+            'attachment': 'https://x/t25.jpg',
+          },
+        ],
       });
       client.responses['Newsubapp_api/sub_closedtickets'] = _ok({
         'tickets_data': [_ticket('23', '2024-06-20 11:00:26', 'closed')],
@@ -379,6 +444,9 @@ void main() {
       expect(ticket.ticketId, 25);
       expect(ticket.subject!.name, 'Slow browsing speed');
       expect(ticket.rating, 4);
+      // The ticket's own image goes on its first message's attachment icon.
+      expect(ticket.movements.first.imageUrl, ['https://x/t25.jpg']);
+      expect(page.tickets.last.movements.first.imageUrl, isEmpty);
       expect(ticket.movements.first.documentUrl, ['https://x/tick.pdf']);
       expect(ticket.movements.last.imageUrl, ['https://x/a.JPG']);
       expect(page.pageInfo.isLast, isTrue);
@@ -417,7 +485,11 @@ void main() {
       );
 
       expect(page.tickets, hasLength(2));
-      expect(page.tickets.first.movements, isEmpty);
+      // Without messages, the ticket's image still gets one to open from.
+      final own = page.tickets.first.movements.single;
+      expect(own.imageUrl, ['https://x/t25.jpg']);
+      expect(own.assignedFromName, 'kl.asha');
+      expect(page.tickets.last.movements, isEmpty);
     });
 
     test('a failed list fails the request', () async {
@@ -480,9 +552,18 @@ void main() {
         'username': 'kl.asha',
         'subject': '2',
         'description': 'testing',
-        'attachment': '',
-        'attachment_name': '',
       });
+    });
+
+    test('a ticket is created when STATUS is true even without data.status', () async {
+      client.responses['Newsubapp_api/create_new_ticket'] = {
+        'STATUS': true,
+        'data': {'Message': 'Ticket Created Successfully! Ticketid=26'},
+      };
+
+      final created = _right(await repository.submitTicket(ticketRequest()));
+
+      expect(created.ticketUuid, '26');
     });
 
     test('a comment with files fails instead of dropping them', () async {
@@ -546,6 +627,84 @@ void main() {
     final result = await RailwireProfileRepositoryImp().getProfile();
 
     expect(result.isLeft(), isTrue);
+  });
+
+  test('a long attachment name is cut to its last 17 characters, as in the old app', () {
+    expect(RailwireTicketRepositoryImp.attachmentName('photo.png'), 'photo.png');
+    expect(
+      RailwireTicketRepositoryImp.attachmentName('12345678901234567890'),
+      '12345678901234567890',
+    );
+    expect(
+      RailwireTicketRepositoryImp.attachmentName('IMG_20261209_101530.jpg'),
+      '261209_101530.jpg',
+    );
+  });
+
+  group('self care sessions', () {
+    const source = RailwireSessionSource();
+
+    test('showsession rows become sessions, the active one first', () async {
+      client.responses['Newsubapp_api/showsession'] = _ok({
+        'radData': [
+          {
+            'acctstarttime': '2026-12-01 08:00:00',
+            'acctstoptime': '2026-12-01 09:00:00',
+            'acctinputoctets': '1048576',
+            'acctoutputoctets': '3145728',
+            'callingstationid': 'AA:BB',
+            'framedipaddress': '10.0.0.2',
+            'framedipv6prefix': null,
+            'acctsessionid': 'S1',
+            'nasipaddress': '10.1.1.1',
+            'nasportid': '7',
+          },
+          {
+            'acctstarttime': '2026-12-09 10:00:00',
+            'acctstoptime': null,
+            'acctsessionid': 'S2',
+          },
+        ],
+      });
+
+      final sessions = _right(await source.fetch());
+
+      expect(sessions.map((s) => s.sessionId), ['S2', 'S1']);
+      expect(sessions.first.isActive, isTrue);
+      final ended = sessions.last;
+      expect(ended.uploadMb, 1);
+      expect(ended.downloadMb, 3);
+      expect(ended.mac, 'AA:BB');
+      expect(ended.framedIpv6, '');
+      expect(ended.nasPort, '7');
+      expect(client.sent['Newsubapp_api/showsession']!.single, {
+        'stcode': 'KL',
+        'username': 'kl.asha',
+      });
+    });
+
+    test('ending a session sends stcode and username and returns msg', () async {
+      client.responses['Newsubapp_api/endusersession'] = {
+        'STATUS': true,
+        'msg': 'Session cleared',
+      };
+
+      final message = _right(await source.endSession());
+
+      expect(message, 'Session cleared');
+      expect(client.sent['Newsubapp_api/endusersession']!.single, {
+        'stcode': 'KL',
+        'username': 'kl.asha',
+      });
+    });
+
+    test('a refused end session is a failure', () async {
+      client.responses['Newsubapp_api/endusersession'] = _denied;
+
+      final result = await source.endSession();
+
+      expect(result.isLeft(), isTrue);
+    });
   });
 }
 

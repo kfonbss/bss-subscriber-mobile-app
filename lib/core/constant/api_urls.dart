@@ -2,8 +2,19 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class ApiUrls {
   /// Temporary development switch: true routes API calls through RailWire.
-  static const bool isRailwire = false;
-  static const String railwireBaseURL = 'https://apis.railwire.co.in/api/';
+  static const bool isRailwire = true;
+  static const String railwireBaseURL =  'https://uatapi.railwire.co.in/api/';
+  static const String railwireUatBaseURL = 'https://uatapi.railwire.co.in/api/';
+
+  /// Temporary: true skips the login OTP screen while [railwireBaseURL] is UAT.
+  static const bool skipLoginOtpOnUat = true;
+  static const bool skipRailwireLoginOtp =
+      skipLoginOtpOnUat && railwireBaseURL == railwireUatBaseURL;
+
+  /// RailWire hides Razorpay, even when `onlineamount` sends
+  /// `razorpay_enabled: 1`; only Atom is offered. True offers it again, as
+  /// the old RailWire app did (its whole flow is still in place).
+  static const bool railwireRazorpayInApp = false;
   static const String railwireLoginURL = 'auth/login';
   static const String railwireStateListURL = 'Newsubapp_api/state_list';
   static const String railwireUserLoginURL = 'Newsubapp_api/userlogin';
@@ -14,6 +25,7 @@ class ApiUrls {
   static const String railwireCurrentPackageURL =
       'Newsubapp_api/currentpackage';
   static const String railwireShowSessionURL = 'Newsubapp_api/showsession';
+  static const String railwireEndSessionURL = 'Newsubapp_api/endusersession';
   static const String railwireUserDataUsageURL = 'Newsubapp_api/userdatausage';
   static const String railwireOnlineAmountURL = 'Newsubapp_api/onlineamount';
   static const String railwirePrepareAtomURL =

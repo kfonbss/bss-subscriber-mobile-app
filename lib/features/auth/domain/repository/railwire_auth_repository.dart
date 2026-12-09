@@ -1,10 +1,11 @@
 import 'package:dartz/dartz.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/error/failure.dart';
 import 'package:kfon_subscriber/features/auth/domain/entity/railwire_user_entity.dart';
 
 abstract class RailwireAuthRepository {
   /// With false, [login] saves the user itself and the OTP step is skipped.
-  static const loginOtpEnabled = true;
+  static const loginOtpEnabled = !ApiUrls.skipRailwireLoginOtp;
 
   /// Checks the password. With [loginOtpEnabled], the user is only saved once
   /// [verifyLoginOtp] succeeds; otherwise [login] saves it.

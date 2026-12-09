@@ -15,8 +15,13 @@ class RailwireOnlineAmountModel {
   final double packageFee;
   final double gstAmount;
 
-  /// Whether an earlier payment hasn't completed yet.
+  /// Whether an earlier payment hasn't completed yet (`onpending` is
+  /// `pending`).
   final bool isPaymentPending;
+
+  /// The latest payment's order (`transcationid`), which `atom_trans_check`
+  /// takes as `ordernumber`.
+  final String transactionId;
 
   const RailwireOnlineAmountModel({
     required this.atomEnabled,
@@ -25,6 +30,7 @@ class RailwireOnlineAmountModel {
     this.packageFee = 0,
     this.gstAmount = 0,
     required this.isPaymentPending,
+    this.transactionId = '',
   });
 
   static const empty = RailwireOnlineAmountModel(
@@ -54,7 +60,9 @@ class RailwireOnlineAmountModel {
       amount: amount,
       packageFee: packageFee > 0 ? packageFee : amount,
       gstAmount: packageFee > 0 ? RailwireApi.toDouble(json['gst_amount']) : 0,
-      isPaymentPending: pending.isNotEmpty && pending != 'notpending',
+      // As the old RailWire app checks it.
+      isPaymentPending: pending == 'pending',
+      transactionId: json['transcationid']?.toString().trim() ?? '',
     );
   }
 }

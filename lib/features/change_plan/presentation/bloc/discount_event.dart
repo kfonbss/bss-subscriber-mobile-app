@@ -51,15 +51,25 @@ class FetchTopUpDiscount extends DiscountEvent {
   final bool referral;
   final String referralCode;
 
+  /// Renewing the current plan, not changing plan (RailWire reads it).
+  final bool isRenewal;
+
   const FetchTopUpDiscount({
     required this.packageId,
     this.seasonId,
     this.referral = false,
     this.referralCode = '',
+    this.isRenewal = false,
   });
 
   @override
-  List<Object?> get props => [packageId, seasonId, referral, referralCode];
+  List<Object?> get props => [
+    packageId,
+    seasonId,
+    referral,
+    referralCode,
+    isRenewal,
+  ];
 }
 
 class GetSeasonalId extends DiscountEvent {

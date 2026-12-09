@@ -1,3 +1,4 @@
+import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/features/future_recharge/domain/entity/future_recharge_group_entity.dart';
 import 'package:kfon_subscriber/features/future_recharge/domain/entity/future_recharge_item_entity.dart';
@@ -167,7 +168,7 @@ class _FutureRechargePageState extends State<FutureRechargePage> {
   }
 
   String _formatDate(DateTime date) => DateFormat('dd MMM yyyy').format(date);
-  String _formatCurrency(double amount) => '₹${amount.toStringAsFixed(0)}';
+  String _formatCurrency(double amount) => amount.rupees;
 
   // ── Build ──────────────────────────────────────────────────────────────────
   @override

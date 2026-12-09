@@ -5,6 +5,7 @@ import 'package:kfon_subscriber/core/error/failure.dart';
 import 'package:kfon_subscriber/core/network/api_response.dart';
 import 'package:kfon_subscriber/core/network/dio_client.dart';
 import 'package:kfon_subscriber/core/network/railwire_api.dart';
+import 'package:kfon_subscriber/features/change_plan/data/models/railwire_online_amount_model.dart';
 import 'package:kfon_subscriber/features/change_plan/data/models/railwire_package_change_model.dart';
 import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online_amount_source.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/discount_details_entity.dart';
@@ -19,15 +20,16 @@ import 'package:kfon_subscriber/features/change_plan/domain/params/get_all_packa
 import 'package:kfon_subscriber/features/change_plan/domain/params/recharge_change_plan_params.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/params/subscriber_discount_request_params.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/repository/change_plan_repository.dart';
+import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/razorpay_checkout.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/url_redirect_checkout.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/service_locator.dart';
 
 /// RailWire recharge renews the current plan: `onlineamount` gives the amount
-/// (which Home passes in as the package's renewal fee) and the gateways. Atom
-/// and Razorpay each open a payment page from their `prepare_*_gate_way` API
-/// and are confirmed with their `*_trans_check` API. There are no plan or
-/// discount APIs yet.
+/// (which Home passes in as the package's renewal fee) and the gateways. As in
+/// the old RailWire app, Atom opens its `prepare_atom_gate_way` page, Razorpay
+/// opens its SDK with `prepare_razorpay_gate_way`'s options, and both are
+/// confirmed with `atom_trans_check`. There are no plan or discount APIs yet.
 class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
   RailwireChangePlanRepositoryImp({
     required RailwireOnlineAmountSource onlineAmount,
@@ -53,10 +55,6 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     isActive: true,
   );
 
-  /// Both gateways send the browser back to RailWire's site once the payment
-  /// is over.
-  static const _returnHost = 'railwire.co.in';
-
   /// `recharge_history` is asked for orders placed since the payment started,
   /// allowing for a slightly different server clock.
   static const _orderClockSlack = Duration(minutes: 5);
@@ -73,7 +71,7 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
   getPaymentGateways() async {
     final online = await _onlineAmount.shared();
     return Right([
-      if (online.razorpayEnabled) _razorpay,
+      if (ApiUrls.railwireRazorpayInApp && online.razorpayEnabled) _razorpay,
       if (online.atomEnabled) _atom,
     ]);
   }
@@ -96,6 +94,13 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     List<SubscriberDiscountRequestParams> params,
   ) async {
     final packageId = params.isEmpty ? '' : params.first.packageId;
+    // Renewing the current plan only needs onlineamount (usually kept from
+    // Home). Subpackagechange never lists the current plan, so waiting for
+    // it only delayed the summary, and with it Proceed to pay.
+    if (params.isNotEmpty && params.first.isRenewal) {
+      return _renewalSummary(await _onlineAmount.shared());
+    }
+
     final (online, change) =
         await (_onlineAmount.shared(), RailwirePackageChangeModel.fetch()).wait;
     final model = change.fold<RailwirePackageChangeModel?>(
@@ -124,6 +129,13 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
                 ],
       );
     }
+    return _renewalSummary(online);
+  }
+
+  /// Renewing the current plan costs the `onlineamount` amount.
+  Either<Failure, List<DiscountDetailsEntity>> _renewalSummary(
+    RailwireOnlineAmountModel online,
+  ) {
     if (online.amount <= 0) return const Right([]);
     return Right([
       _summary(online.packageFee, online.amount, online.gstAmount),
@@ -150,9 +162,10 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     walletBalance: walletBalance,
   );
 
-  /// Opens the gateway's payment page from `prepare_atom_gate_way` or
-  /// `prepare_razorpay_gate_way`. A plan change goes to [_applyPlanChange]
-  /// instead.
+  /// Opens Atom's payment page from `prepare_atom_gate_way`, or Razorpay's SDK
+  /// from `prepare_razorpay_gate_way` ([_startRazorpay]). A plan change goes
+  /// to [_applyPlanChange] instead. No payment starts while an earlier one is
+  /// pending ([_pendingPaymentFailure]).
   @override
   Future<Either<Failure, RechargeChangePlanResponseEntity>> rechargeChangePlan(
     RechargeChangePlanParams params,
@@ -160,22 +173,18 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     // The payment or plan change changes what onlineamount returns.
     _onlineAmount.clear();
     if (params.changePlan) return _applyPlanChange(params);
-    final gateway = params.gateway ?? '';
-    final String url;
-    final Map<String, dynamic> Function(RailwireSession session) body;
-    if (gateway == _atom.code) {
-      url = ApiUrls.railwirePrepareAtomURL;
-      body = (session) => session.byUsername;
-    } else if (gateway == _razorpay.code) {
-      url = ApiUrls.railwirePrepareRazorpayURL;
-      // TODO(BE): what `slno` is is an open question with the PHP team; the
-      // current plan's package id is sent until it's confirmed.
-      body = (session) => {...session.byUsername, 'slno': params.packageId};
-    } else {
-      return Left(RailwireApi.unavailable);
-    }
 
-    final result = await RailwireApi.post(url, body);
+    final pending = await _pendingPaymentFailure();
+    if (pending != null) return Left(pending);
+
+    final gateway = params.gateway ?? '';
+    if (gateway == _razorpay.code) return _startRazorpay(params);
+    if (gateway != _atom.code) return Left(RailwireApi.unavailable);
+
+    final result = await RailwireApi.post(
+      ApiUrls.railwirePrepareAtomURL,
+      (session) => session.byUsername,
+    );
     return result.flatMap((data) {
       final pageUrl = data['PAYGATEWAY']?.toString().trim() ?? '';
       if (!(Uri.tryParse(pageUrl)?.hasScheme ?? false)) {
@@ -194,12 +203,106 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
             type: UrlRedirectCheckout.redirectType,
             actionUrl: pageUrl,
             method: 'GET',
-            params: const {UrlRedirectCheckout.returnHostKey: _returnHost},
+            params: const {},
             orderId: orderId,
           ),
         ),
       );
     });
+  }
+
+  /// As the old RailWire app: while `onlineamount` reports an earlier payment
+  /// as pending, its `transcationid` is checked with `atom_trans_check` (which
+  /// updates it on RailWire's side) and no new payment starts, so the
+  /// subscriber can't pay twice. Null when nothing is pending.
+  Future<Failure?> _pendingPaymentFailure() async {
+    final online = await _onlineAmount.fetch();
+    if (!online.isPaymentPending) return null;
+
+    final orderNumber = online.transactionId;
+    if (orderNumber.isNotEmpty) {
+      final session = await RailwireSession.current();
+      if (session != null) {
+        try {
+          final json = await sl<DioClient>().postRailwire(
+            ApiUrls.railwireAtomTransCheckURL,
+            data: {...session.byUsername, 'ordernumber': orderNumber},
+          );
+          debugPrint('💳 pending payment check: $json');
+        } catch (e) {
+          debugPrint('❌ pending payment check failed: $e');
+        }
+      }
+    }
+    // The check may have changed the amount or the pending flag.
+    _onlineAmount.clear();
+    return ServerFailure(appL10n.previousPaymentPending);
+  }
+
+  /// As the old RailWire app: `prepare_razorpay_gate_way` returns Razorpay's
+  /// checkout options in `data.Message` (with `data.STATUS`, not
+  /// `data.status`, so it isn't read with [RailwireApi.post]). They open in
+  /// Razorpay's SDK as they are, so `notes` and `prefill` reach Razorpay.
+  Future<Either<Failure, RechargeChangePlanResponseEntity>> _startRazorpay(
+    RechargeChangePlanParams params,
+  ) async {
+    final session = await RailwireSession.current();
+    if (session == null) {
+      return Left(AuthFailure(appL10n.yourSessionHasExpiredPleaseLogIn));
+    }
+
+    try {
+      final json = await sl<DioClient>().postRailwire(
+        ApiUrls.railwirePrepareRazorpayURL,
+        // Only `stcode` and `username`, as the old RailWire app sends.
+        data: session.byUsername,
+      );
+      final data = json['data'];
+      final options = data is Map<String, dynamic> ? data['Message'] : null;
+      if (json['STATUS'] != true || options is! Map<String, dynamic>) {
+        final message =
+            (json['msg'] ?? (options is String ? options : null))?.toString() ??
+            '';
+        return Left(
+          ServerFailure(
+            message.isNotEmpty ? message : appL10n.unableToStartPayment,
+          ),
+        );
+      }
+
+      final key = options['key']?.toString().trim() ?? '';
+      final orderId = options['order_id']?.toString().trim() ?? '';
+      final amount = options['amount']?.toString().trim() ?? '';
+      if (key.isEmpty || orderId.isEmpty || amount.isEmpty) {
+        debugPrint('❌ Razorpay options incomplete: $options');
+        return Left(ServerFailure(appL10n.unableToStartPayment));
+      }
+
+      _paymentGateway = _razorpay.code;
+      _paymentStartedAt = DateTime.now();
+      _paymentAmount = params.amount;
+      return Right(
+        RechargeChangePlanResponseEntity(
+          gatewayType: _razorpay.code,
+          orderId: orderId,
+          redirect: RechargeChangePlanRedirectEntity(
+            type: RazorpayCheckout.redirectType,
+            actionUrl: null,
+            method: 'SDK',
+            params: {
+              'razorpayKeyId': key,
+              'razorpayOrderId': orderId,
+              'amount': amount,
+              'currency': options['currency']?.toString() ?? 'INR',
+            },
+            orderId: orderId,
+            options: options,
+          ),
+        ),
+      );
+    } catch (e) {
+      return Left(APIResponse.fromError(e).failure);
+    }
   }
 
   /// Changes the plan with `applyplan_subscirber`, paid from the current
@@ -230,10 +333,10 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     );
   }
 
-  /// Confirms the payment with `atom_trans_check` or `razorpay_trans_check`;
-  /// Razorpay is first reported with `razorpayresponse`. Never reports
-  /// PENDING: the recharge page would show a pending payment as successful, so
-  /// an unclear result is a failure with the API's message.
+  /// Confirms the payment with `atom_trans_check`, for Razorpay too, as the
+  /// old RailWire app does ([_razorpayOrderNumber]). Never reports PENDING:
+  /// the recharge page would show a pending payment as successful, so an
+  /// unclear result is a failure with the API's message.
   @override
   Future<Either<Failure, RechargePaymentStatusEntity>> getRechargePaymentStatus(
     String orderId,
@@ -241,7 +344,11 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     _onlineAmount.clear();
     final isRazorpay = _paymentGateway == _razorpay.code;
     final orderNumber =
-        orderId.isNotEmpty ? orderId : await _latestOrderNumber();
+        isRazorpay
+            ? await _razorpayOrderNumber()
+            : orderId.isNotEmpty
+            ? orderId
+            : await _latestOrderNumber();
     if (orderNumber == null) {
       return Left(ServerFailure(appL10n.paymentNotConfirmed));
     }
@@ -252,14 +359,10 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     }
 
     try {
-      if (isRazorpay) await _reportRazorpayPayment(session, orderNumber);
-
       // Read directly: Atom's successful check currently comes back with
       // STATUS false, which RailwireApi.post would treat as an error.
       final json = await sl<DioClient>().postRailwire(
-        isRazorpay
-            ? ApiUrls.railwireRazorpayTransCheckURL
-            : ApiUrls.railwireAtomTransCheckURL,
+        ApiUrls.railwireAtomTransCheckURL,
         data: {...session.byUsername, 'ordernumber': orderNumber},
       );
       final data =
@@ -296,22 +399,13 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
     }
   }
 
-  /// `razorpayresponse` completes the recharge on RailWire's side. When it has
-  /// to be called is an open question with the PHP team, so a failure is only
-  /// logged and the transaction check decides the result.
-  Future<void> _reportRazorpayPayment(
-    RailwireSession session,
-    String orderNumber,
-  ) async {
-    try {
-      final json = await sl<DioClient>().postRailwire(
-        ApiUrls.railwireRazorpayResponseURL,
-        data: {...session.byUsername, 'ordernumber': orderNumber},
-      );
-      debugPrint('💳 razorpayresponse: $json');
-    } catch (e) {
-      debugPrint('❌ razorpayresponse failed: $e');
-    }
+  /// As the old RailWire app: after Razorpay, a fresh `onlineamount`'s
+  /// `transcationid` is the order `atom_trans_check` takes. Falls back to the
+  /// newest `recharge_history` order.
+  Future<String?> _razorpayOrderNumber() async {
+    final online = await _onlineAmount.fetch();
+    if (online.transactionId.isNotEmpty) return online.transactionId;
+    return _latestOrderNumber();
   }
 
   /// SUCCESS, FAILED, or null when unclear. Uses `payment_status` when the API

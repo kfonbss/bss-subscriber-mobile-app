@@ -18,15 +18,21 @@ import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/constant/constant_dimensions.dart';
 import 'package:kfon_subscriber/core/routes/app_routes.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
+import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/core/util/railwire_new_api.dart';
 import 'package:kfon_subscriber/core/util/data_volume_format.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/features/active_package_details/domain/entity/active_packages_details_entity.dart';
 import 'package:kfon_subscriber/features/active_package_details/presentation/pages/active_package_page.dart';
+import 'package:kfon_subscriber/core/error/failure.dart';
+import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online_amount_source.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/package_new_entity.dart';
+import 'package:kfon_subscriber/shared/widgets/common_bottom_sheet.dart';
+import 'package:kfon_subscriber/shared/widgets/primary_button.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/repository/change_plan_repository.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/change_plan_bloc.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_bloc.dart';
+import 'package:kfon_subscriber/features/change_plan/presentation/pages/railwire_plan_change_page.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/recharge_page.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/seasonal_plan.dart';
 import 'package:kfon_subscriber/features/data_usage/presentation/pages/data_usage_view.dart';
@@ -81,6 +87,17 @@ class _HomePageState extends State<HomePage> {
     BuildContext context,
     PackageInfoEntity packageEntity,
   ) {
+    if (ApiUrls.isRailwire) {
+      _openRailwireRecharge(context, packageEntity);
+      return;
+    }
+    _pushRechargePage(context, packageEntity);
+  }
+
+  void _pushRechargePage(
+    BuildContext context,
+    PackageInfoEntity packageEntity,
+  ) {
     Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -91,6 +108,131 @@ class _HomePageState extends State<HomePage> {
               child: RechargePage(package: packageEntity, isChangePlan: false),
             ),
       ),
+    );
+  }
+
+  /// True while a RailWire recharge tap waits for `onlineamount`, so a second
+  /// tap doesn't open the page twice.
+  bool _openingRailwireRecharge = false;
+
+  /// RailWire: the Recharge page only opens when `onlineamount` allows it.
+  /// When RailWire refuses (e.g. "Recharge option will be available on
+  /// 23-Dec-2026!") its message is shown here instead; the old RailWire app
+  /// opened the page and closed it again. Home's own `onlineamount` call is
+  /// usually reused, so a loader only shows when it has to wait.
+  Future<void> _openRailwireRecharge(
+    BuildContext context,
+    PackageInfoEntity packageEntity,
+  ) async {
+    if (_openingRailwireRecharge) return;
+    _openingRailwireRecharge = true;
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+
+    var answered = false;
+    var loaderShown = false;
+    final pending =
+        sl<RailwireOnlineAmountSource>().sharedResult()
+          ..whenComplete(() => answered = true);
+    Future<void>.delayed(const Duration(milliseconds: 150), () {
+      if (answered || !context.mounted) return;
+      loaderShown = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        useRootNavigator: true,
+        builder:
+            (_) => PopScope(
+              canPop: false,
+              child: Center(
+                child: CircularProgressIndicator(color: AppColor.kPrimaryColor),
+              ),
+            ),
+      );
+    });
+
+    final result = await pending;
+    answered = true;
+    _openingRailwireRecharge = false;
+    if (loaderShown) rootNavigator.pop();
+    if (!context.mounted) return;
+
+    result.fold((failure) {
+      if (failure is RailwireRechargeRefused) {
+        _showRechargeUnavailable(context, failure.message);
+      } else {
+        _dialogUtil.showCustomSnackbar(
+          context: context,
+          content:
+              failure is AuthFailure
+                  ? failure.message
+                  : context.bssSubL10n.rechargeDetailsLoadFailed,
+          isError: true,
+        );
+      }
+    }, (_) => _pushRechargePage(context, packageEntity));
+  }
+
+  /// RailWire's reason the subscriber can't recharge now, as sent.
+  void _showRechargeUnavailable(BuildContext context, String message) {
+    final l10n = context.bssSubL10n;
+    showAppModalBottomSheet<void>(
+      context: context,
+      builder:
+          (sheetContext) => Padding(
+            padding: EdgeInsets.fromLTRB(24.w, 4.h, 24.w, 24.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64.w,
+                  height: 64.w,
+                  decoration: BoxDecoration(
+                    color: AppColor.kPrimaryColor.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.event_available_rounded,
+                    size: 32.w,
+                    color: AppColor.kPrimaryColor,
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Text(
+                  l10n.rechargeNotAvailableYet,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'GeneralSans',
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColor.kTextSecondaryDark,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  RailwireRechargeRefused.keepDatesTogether(message),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'GeneralSans',
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w500,
+                    color: AppColor.kDarkBlue,
+                    height: 1.45,
+                  ),
+                ),
+                SizedBox(height: 24.h),
+                SizedBox(
+                  width: double.infinity,
+                  child: PrimaryButton(
+                    label: l10n.ok,
+                    isLoading: false,
+                    height: 52.h,
+                    borderRadius: 8,
+                    onClicked: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ),
+              ],
+            ),
+          ),
     );
   }
 
@@ -105,14 +247,41 @@ class _HomePageState extends State<HomePage> {
     return Future.wait([done, _autopayCubit.load()]);
   }
 
+  bool _endingSession = false;
+
+  /// RailWire: `currentpackage` was refused, so, as in the old app, the
+  /// saved login is cleared and the user goes back to the login screen.
+  Future<void> _endRailwireSession() async {
+    if (_endingSession) return;
+    _endingSession = true;
+    await PreferenceUtils.clearAll(true);
+    if (!mounted) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    await _dialogUtil.showSessionExpiredDialog(
+      context: context,
+      onLogin: () {
+        navigator.pop();
+        navigator.pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+      },
+    );
+  }
+
   double get _statusBarHeight => MediaQuery.paddingOf(context).top;
 
   // Design (44 status bar): blue header is 272 tall; the expanded bar covers
   // the first 198. Measured from the status bar so both header pieces meet
   // exactly on any device.
-  double get _headerHeight => _statusBarHeight + 228.h;
+  double get _headerHeight => _statusBarHeight + 228.h - _walletCardSpace;
 
-  double get _barHeight => _statusBarHeight + 154.h;
+  double get _barHeight => _statusBarHeight + _expandedBarHeight;
+
+  /// The expanded bar, which holds the Last Transaction card at its bottom.
+  double get _expandedBarHeight => 154.h - _walletCardSpace;
+
+  /// The Last Transaction card (48) and its 16 gap below. RailWire doesn't
+  /// show the card, so its header is that much shorter instead of leaving
+  /// an empty strip.
+  double get _walletCardSpace => ApiUrls.isRailwire ? 64.h : 0;
 
   /// Full blue header: brand colour with the two white rings. Both header
   /// pieces (bar and body) draw this and show their own slice of it.
@@ -167,7 +336,7 @@ class _HomePageState extends State<HomePage> {
       // Design: logo and avatar centred at y=82 (38 below the status bar).
       toolbarHeight: 76.h,
       // Design: header content ends at y=198 (card top); status bar is 44.
-      expandedHeight: flexibleSpace == null ? null : 154.h,
+      expandedHeight: flexibleSpace == null ? null : _expandedBarHeight,
       // Grow with the iOS pull-down bounce so the bar stays joined to the
       // rest of the header in the body (otherwise a gap opens between them).
       stretch: flexibleSpace != null,
@@ -209,7 +378,9 @@ class _HomePageState extends State<HomePage> {
         listenWhen:
             (prev, curr) => curr is GetDataFailure || curr is GetDataSuccess,
         listener: (context, state) {
-          if (state is GetDataFailure) {
+          if (state is GetDataFailure && state.sessionExpired) {
+            _endRailwireSession();
+          } else if (state is GetDataFailure) {
             _dialogUtil.showCustomSnackbar(
               content: state.errorMessage,
               context: context,
@@ -234,11 +405,17 @@ class _HomePageState extends State<HomePage> {
           edgeOffset: MediaQuery.paddingOf(context).top + 76.h,
           child: BlocBuilder<HomeBloc, HomeState>(
             bloc: bloc,
+            // A loading state only rebuilds when it asks for the shimmer
+            // (after a RailWire payment); a refresh keeps the content.
             buildWhen:
                 (prev, curr) =>
-                    curr is GetDataSuccess || curr is GetDataFailure,
+                    curr is GetDataSuccess ||
+                    curr is GetDataFailure ||
+                    (curr is HomeLoading && curr.showLoader),
             builder: (context, state) {
-              if (state is GetDataFailure) {
+              // A session-expired failure keeps the shimmer (below) behind
+              // the Session Expired dialog.
+              if (state is GetDataFailure && !state.sessionExpired) {
                 return CustomScrollView(
                   slivers: [
                     _buildSliverAppBar(context),
@@ -331,18 +508,21 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                   child: _headerBackground(),
                                 ),
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 0,
-                                  child: IgnorePointer(
-                                    ignoring: expanded < 0.5,
-                                    child: Opacity(
-                                      opacity: expanded,
-                                      child: _WalletCard(home: home),
+                                // RailWire doesn't show the Last Transaction
+                                // card.
+                                if (!ApiUrls.isRailwire)
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    child: IgnorePointer(
+                                      ignoring: expanded < 0.5,
+                                      child: Opacity(
+                                        opacity: expanded,
+                                        child: _WalletCard(home: home),
+                                      ),
                                     ),
                                   ),
-                                ),
                               ],
                             ),
                           );
@@ -401,18 +581,21 @@ class _HomePageState extends State<HomePage> {
                                   )
                                   : const _PromoBanner(),
                               SizedBox(height: 19.h),
-                              _ServicesSection(
-                                onTopUpTap: openRecharge,
-                                onUsageTap:
-                                    pkg == null
-                                        ? null
-                                        : () => _openDataUsage(
-                                          context,
-                                          pkg,
-                                          subscriberId,
-                                        ),
-                              ),
-                              SizedBox(height: 20.h),
+                              // RailWire doesn't show the Services section.
+                              if (!ApiUrls.isRailwire) ...[
+                                _ServicesSection(
+                                  onTopUpTap: openRecharge,
+                                  onUsageTap:
+                                      pkg == null
+                                          ? null
+                                          : () => _openDataUsage(
+                                            context,
+                                            pkg,
+                                            subscriberId,
+                                          ),
+                                ),
+                                SizedBox(height: 20.h),
+                              ],
                               BlocBuilder<HomeBloc, HomeState>(
                                 bloc: bloc,
                                 buildWhen:
@@ -432,8 +615,12 @@ class _HomePageState extends State<HomePage> {
                                       : const SizedBox.shrink();
                                 },
                               ),
-                              SizedBox(height: 17.h),
-                              const _ReferBanner(),
+                              // RailWire doesn't show the Invite a friend
+                              // banner.
+                              if (!ApiUrls.isRailwire) ...[
+                                SizedBox(height: 17.h),
+                                const _ReferBanner(),
+                              ],
                               SizedBox(height: 80.h),
                             ],
                           ),
@@ -501,13 +688,8 @@ class _WalletCard extends StatelessWidget {
   const _WalletCard({required this.home});
 
   /// Shown in place of the amount when there's no transaction yet.
-  static const String _noAmount = '₹ —';
+  static const String _noAmount = '₹—';
 
-  static final _amountFmt = NumberFormat.currency(
-    locale: 'en_IN',
-    symbol: '₹ ',
-    decimalDigits: 0,
-  );
   static final _dateFmt = DateFormat('dd MMM yyyy');
 
   static const _cardDecoration = BoxDecoration(
@@ -559,8 +741,14 @@ class _WalletCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate = _dateFmt.format(home.lastUpdated);
     final lastTxn = home.lastTransaction;
+    // RailWire's lastUpdated is just the load time, so its card shows the
+    // last recharge's date (currentpackage's order_time) when it has one.
+    final formattedDate = _dateFmt.format(
+      ApiUrls.isRailwire && lastTxn?.paidOn != null
+          ? lastTxn!.paidOn!
+          : home.lastUpdated,
+    );
 
     // Design: 48 tall card at y=134, 16 above the combo card.
     return Padding(
@@ -575,7 +763,7 @@ class _WalletCard extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
               decoration: _amountDecoration,
               child: Text(
-                lastTxn == null ? _noAmount : _amountFmt.format(lastTxn.amount),
+                lastTxn == null ? _noAmount : lastTxn.amount.rupees,
                 style: _amountStyle,
               ),
             ),
@@ -689,6 +877,14 @@ void _openDataUsage(
   PackageDetailsEntity pkg,
   String subscriberId,
 ) {
+  // RailWire's package card shows the amount paid for the current plan
+  // (currentpackage's recharge_amount, Home's last recharge). Home's renewal
+  // fee is what the next recharge costs, and 0 while recharge is refused.
+  final homeState = context.read<HomeBloc>().state;
+  final paid =
+      homeState is GetDataSuccess
+          ? homeState.homeEntity.lastTransaction?.amount ?? 0
+          : 0.0;
   Navigator.push(
     context,
     MaterialPageRoute<void>(
@@ -703,7 +899,7 @@ void _openDataUsage(
               daysLeft: pkg.daysLeft,
               packageName: pkg.packageName,
               packageType: pkg.packageType,
-              renewalFee: pkg.renewalFee,
+              renewalFee: ApiUrls.isRailwire ? paid : pkg.renewalFee,
               speedMbps: pkg.speedMbps,
               totalPackageCount: pkg.totalPackageCount,
               totalVolumeGb: pkg.totalVolumeGb,
@@ -858,7 +1054,11 @@ class _ComboCard extends StatelessWidget {
                         ),
                         _Stat(
                           icon: Icons.data_usage_rounded,
-                          label: l10n.planLabel,
+                          // RailWire sends the plan type (e.g. FUP).
+                          label:
+                              ApiUrls.isRailwire
+                                  ? l10n.planType
+                                  : l10n.planLabel,
                           value: pkg.packageType,
                         ),
                       ],
@@ -1429,7 +1629,7 @@ class _PlanCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   // 299.0 → ₹299; paisa kept: 299.5 → ₹299.50.
                   child: Text(
-                    '₹${plan.renewalFee.formatAmount}',
+                    plan.renewalFee.rupees,
                     style: _priceStyle,
                   ),
                 ),
@@ -1479,16 +1679,22 @@ class _PlanCard extends StatelessWidget {
                       context,
                       MaterialPageRoute<void>(
                         builder:
-                            (_) => BlocProvider(
-                              create:
-                                  (_) => ChangePlanBloc(
-                                    repository: sl<ChangePlanRepository>(),
-                                  ),
-                              child: RechargePage(
-                                package: plan,
-                                isChangePlan: true,
-                              ),
-                            ),
+                            (_) =>
+                                // RailWire changes plan without a payment
+                                // step, as its old app; KFON pays here.
+                                ApiUrls.isRailwire
+                                    ? RailwirePlanChangePage(package: plan)
+                                    : BlocProvider(
+                                      create:
+                                          (_) => ChangePlanBloc(
+                                            repository:
+                                                sl<ChangePlanRepository>(),
+                                          ),
+                                      child: RechargePage(
+                                        package: plan,
+                                        isChangePlan: true,
+                                      ),
+                                    ),
                       ),
                     ),
                 child: Icon(
