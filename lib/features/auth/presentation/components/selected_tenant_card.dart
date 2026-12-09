@@ -17,6 +17,15 @@ class SelectedTenantCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The whole card opens the picker, not just the edit button.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onEdit,
+      child: _buildCard(context),
+    );
+  }
+
+  Widget _buildCard(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
@@ -56,7 +65,10 @@ class SelectedTenantCard extends StatelessWidget {
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  circleName.toUpperCase(),
+                  // No circle yet (first launch): ask for one.
+                  circleName.isEmpty
+                      ? context.bssSubL10n.chooseYourCircle
+                      : circleName.toUpperCase(),
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w600,

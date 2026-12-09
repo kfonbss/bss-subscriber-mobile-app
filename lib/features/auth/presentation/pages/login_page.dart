@@ -7,7 +7,8 @@ import 'package:kfon_subscriber/core/routes/app_routes.dart';
 import 'package:kfon_subscriber/core/constant/app_styles.dart';
 import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/core/util/railwire_new_api.dart';
-import 'package:kfon_subscriber/core/validator/validators.dart';
+import 'package:kfon_subscriber/core/validator/validators.dart'; 
+import 'package:kfon_subscriber/features/auth/presentation/components/circle_picker_sheet.dart';
 import 'package:kfon_subscriber/features/auth/presentation/components/remember_me.dart';
 import 'package:kfon_subscriber/features/auth/presentation/components/selected_tenant_card.dart';
 import 'package:kfon_subscriber/shared/widgets/login_background.dart';
@@ -68,7 +69,26 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  /// RailWire chooses its circle here (no circle screen at launch); it's
+  /// saved and applied as soon as it's picked, so Forgot password and the
+  /// login itself use the right API.
+  Future<void> _chooseCircle() async {
+    final tenant = await showCirclePickerSheet(context);
+    if (tenant == null || !mounted) return;
+    context.read<AuthBloc>().add(LoadSelectedTenant());
+    // Lakshadweep has its own primary colour.
+    setState(() {});
+  }
+
   void _doLogin() {
+    if (!AppBrand.isKfon && tenantId.isEmpty) {
+      _dialogUtil.showCustomSnackbar(
+        context: context,
+        content: context.bssSubL10n.selectStateToContinue,
+        isError: true,
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -163,11 +183,7 @@ class _LoginPageState extends State<LoginPage> {
                                       tenantId = state.tenantId;
                                       return SelectedTenantCard(
                                         circleName: tenantName,
-                                        onEdit:
-                                            () => Navigator.pushNamed(
-                                              context,
-                                              AppRoutes.tenant,
-                                            ),
+                                        onEdit: _chooseCircle,
                                       );
                                     }
                                     return ShimmerBox(
@@ -322,8 +338,10 @@ class _LoginPageState extends State<LoginPage> {
                               height: 1.30.h,
                             ),
                           ),
-                          SizedBox(height: 11.h),
-                          const WebsitePill(),
+                          if (AppBrand.isKfon) ...[
+                            SizedBox(height: 11.h),
+                            const WebsitePill(),
+                          ],
                         ],
                       ),
                     ),

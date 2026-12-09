@@ -20,7 +20,6 @@ import 'package:kfon_subscriber/features/auth/presentation/pages/forgot_password
 import 'package:kfon_subscriber/features/auth/presentation/pages/login_page.dart';
 import 'package:kfon_subscriber/features/auth/presentation/pages/new_password_page.dart';
 import 'package:kfon_subscriber/features/auth/presentation/pages/otp_verification_page.dart';
-import 'package:kfon_subscriber/features/auth/presentation/pages/tenant_screen.dart';
 import 'package:kfon_subscriber/features/home/domain/repository/home_repository.dart';
 import 'package:kfon_subscriber/features/home/presentation/bloc/home_bloc.dart';
 import 'package:kfon_subscriber/features/invoice_list/domain/repository/invoice_repository.dart';
@@ -103,10 +102,15 @@ class _MyAppState extends State<MyApp> {
   }
 
   /// The service locator was rebuilt for the other API (PHP or Java), so the
-  /// blocs are recreated with its repositories.
+  /// blocs holding its repositories are recreated. [AuthBloc] is kept: the
+  /// circle is chosen on the login screen, which it drives, and its
+  /// repositories reach the API through the service locator on each call.
   void _onApiModeChanged() {
-    final old = [_authBloc, _profileBloc, _homeBloc];
-    setState(_createBlocs);
+    final old = [_profileBloc, _homeBloc];
+    setState(() {
+      _profileBloc = ProfileBloc(repository: sl<ProfileRepository>());
+      _homeBloc = HomeBloc(repository: sl<HomeRepository>());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final bloc in old) {
         bloc.close();
@@ -132,7 +136,6 @@ class _MyAppState extends State<MyApp> {
         locale: AppLocale.notifier.value,
         supportedLocales: AppLocale.supported,
         routes: {
-          AppRoutes.tenant: (context) => TenantScreen(),
           AppRoutes.login: (context) => LoginPage(),
           AppRoutes.otpVerification: (context) {
             final args =
@@ -173,10 +176,10 @@ class _MyAppState extends State<MyApp> {
                 backgroundColor: AppColor.kMainBackgroundColor,
               );
             }
+            // Splash -> Intro (first launch) -> Login; RailWire chooses its
+            // circle on the login screen.
             if (state is Authenticated) {
               return MainPage();
-            } else if (!AppBrand.hasTenant) {
-              return TenantScreen();
             } else if (widget.showIntro) {
               return IntroScreenPage();
             } else {

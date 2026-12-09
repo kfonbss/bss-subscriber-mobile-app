@@ -79,7 +79,7 @@ class _IntroScreenPageState extends State<IntroScreenPage> {
                   heading: context.bssSubL10n.internetWorksForYou,
                   description: context.bssSubL10n.enjoyHighSpeed,
                   nextButtonCallback: () {
-                    // Tenant is already chosen by now, so finish at login.
+                    // Finish at login, where RailWire chooses its circle.
                     PreferenceUtils.setIntroScreenStatus(false);
                     Navigator.pushReplacementNamed(context, AppRoutes.login);
                   },

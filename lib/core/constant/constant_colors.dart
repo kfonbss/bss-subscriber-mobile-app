@@ -27,12 +27,6 @@ class AppColor {
   static Color get kSpeedNeedleColor =>
       AppBrand.isKfon ? _kfonPrimary : const Color(0xFF009DE2);
 
-  /// Tenant screen background before any tenant is chosen.
-  static Color get kTenantScreenBackground =>
-      AppBrand.isKfon || _sharedPrimary
-          ? primaryFor(null)
-          : const Color(0xFF2D3142);
-
   // Opacity versions of kPrimaryColor (follow the tenant automatically)
 
   static Color get kPrimaryTint => kPrimaryColor.withAlpha(0x0C); // ~5%

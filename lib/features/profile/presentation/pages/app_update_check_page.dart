@@ -270,8 +270,11 @@ class _AppUpdateCheckPageState extends State<AppUpdateCheckPage> {
                     future: _packageInfo,
                     builder: (context, snapshot) {
                       // No made-up "v1.0.0" while the real version loads.
-                      final version =
-                          snapshot.hasData ? 'v${snapshot.data!.version}' : '';
+                      // With the build number, e.g. v1.1.0 (2), as About App.
+                      final info = snapshot.data;
+                      final version = info == null
+                          ? ''
+                          : 'v${info.version} (${info.buildNumber})';
                       return _buildInfoCard(
                         title: l10n.appVersion,
                         subtitle: l10n.version(version),

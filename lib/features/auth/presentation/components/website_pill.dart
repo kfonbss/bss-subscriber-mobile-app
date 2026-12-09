@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
@@ -10,6 +11,8 @@ class WebsitePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The kerlainternet.com website is KFON-only; hide it for RailWire.
+    if (!AppBrand.isKfon) return const SizedBox.shrink();
     // Chip hugs its text (no fixed side margins that squeezed it and forced
     // the URL to wrap).
     return Center(
