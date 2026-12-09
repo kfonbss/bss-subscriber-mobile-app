@@ -1,6 +1,7 @@
 import 'package:kfon_subscriber/shared/widgets/common_text_field.dart';
 import 'package:kfon_subscriber/shared/widgets/secondary_button.dart';
 import 'package:kfon_subscriber/shared/widgets/primary_button.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/routes/app_routes.dart';
@@ -338,12 +339,21 @@ class _TenantScreenState extends State<TenantScreen> {
                               onClicked: state.canContinue
                                   ? () async {
                                       final tenant = state.selectedTenant!;
+                                      final wasRailwire = ApiUrls.isRailwire;
                                       await PreferenceUtils.setTenant(
                                         tenant.code,
                                         tenant.name,
                                         appUrl: tenant.appUrl,
                                       );
-                                      AppBrand.setTenant(tenant.code);
+                                      AppBrand.setTenant(
+                                        tenant.code,
+                                        tenantName: tenant.name,
+                                      );
+                                      // Lakshadweep <-> other circle: switch
+                                      // between the Java and PHP APIs.
+                                      if (ApiUrls.isRailwire != wasRailwire) {
+                                        await resetServiceLocator();
+                                      }
                                       final showIntro = await PreferenceUtils
                                           .showIntroScreen();
                                       if (!context.mounted) return;

@@ -1,8 +1,12 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:kfon_subscriber/core/constant/app_brand.dart';
 
 class ApiUrls {
-  /// Temporary development switch: true routes API calls through RailWire.
-  static const bool isRailwire = true;
+  /// True routes API calls through the RailWire PHP APIs: the RailWire brand
+  /// in every circle but Lakshadweep, which, like KFON, uses the Java APIs.
+  /// Follows the selected circle; see `resetServiceLocator` for the parts
+  /// built once.
+  static bool get isRailwire => AppBrand.isRailWire && !AppBrand.isLakshadweep;
   static const String railwireBaseURL =  'https://uatapi.railwire.co.in/api/';
   static const String railwireUatBaseURL = 'https://uatapi.railwire.co.in/api/';
 

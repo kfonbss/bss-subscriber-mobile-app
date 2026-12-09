@@ -149,9 +149,12 @@ class AboutAppPage extends StatelessWidget {
                       FutureBuilder<PackageInfo>(
                         future: PackageInfo.fromPlatform(),
                         builder: (context, snapshot) {
-                          final version = snapshot.hasData
-                              ? 'v${snapshot.data!.version}'
-                              : 'v1.0.0';
+                          // Version and build number, e.g. v1.1.0 (2), so
+                          // testers can tell builds apart.
+                          final info = snapshot.data;
+                          final version = info == null
+                              ? ''
+                              : 'v${info.version} (${info.buildNumber})';
                           return _buildInfoItem(
                             title: l10n.appVersion,
                             value: version,

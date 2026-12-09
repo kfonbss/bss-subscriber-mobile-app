@@ -1,6 +1,5 @@
 import 'package:kfon_subscriber/features/auth/presentation/components/website_pill.dart';
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
-import 'package:flutter/foundation.dart';
 import 'package:kfon_subscriber/shared/widgets/common_text_button.dart';
 import 'package:kfon_subscriber/shared/widgets/secondary_button.dart';
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
@@ -59,11 +58,6 @@ class _LoginPageState extends State<LoginPage> {
     if (mounted) {
       _usernameTextFieldController.text = username ?? '';
       _passwordTextFieldController.text = password ?? '';
-      // Temporary: RailWire test account, debug builds only.
-      if (ApiUrls.isRailwire && kDebugMode) {
-        _usernameTextFieldController.text = 'ka.kanatraj';
-        _passwordTextFieldController.text = 'Admin@123';
-      }
     }
   }
 

@@ -1,4 +1,9 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
+import 'package:kfon_subscriber/core/constant/app_brand.dart';
+import 'package:kfon_subscriber/core/network/interceptors/railwire_auth_interceptor.dart';
 import 'package:kfon_subscriber/core/network/api_response.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:dartz/dartz.dart';
@@ -12,7 +17,9 @@ import '../model/tenant_model.dart';
 class TenantRepositoryImpl implements TenantRepository {
   @override
   Future<Either<Failure, List<TenantEntity>>> getTenants() async {
-    if (ApiUrls.isRailwire) return _getRailwireStates();
+    // By brand, not [ApiUrls.isRailwire]: RailWire lists its circles from PHP
+    // even while Lakshadweep (Java) is the selected one.
+    if (AppBrand.isRailWire) return _getRailwireStates();
 
     final response = await sl<DioClient>().get(
       ApiUrls.baseURL == 'https://rwbssdev.sritindia.com/api/'
@@ -35,9 +42,7 @@ class TenantRepositoryImpl implements TenantRepository {
 
   Future<Either<Failure, List<TenantEntity>>> _getRailwireStates() async {
     try {
-      final json = await sl<DioClient>().getRailwire(
-        ApiUrls.railwireStateListURL,
-      );
+      final json = await _fetchRailwireStates();
       if (json['status'] != true) {
         final message = json['Message']?.toString() ?? '';
         return Left(
@@ -55,5 +60,22 @@ class TenantRepositoryImpl implements TenantRepository {
     } catch (e) {
       return Left(APIResponse.fromError(e).failure);
     }
+  }
+
+  /// With Lakshadweep selected, [DioClient] points at the Java APIs, so the
+  /// list is fetched from RailWire directly.
+  Future<Map<String, dynamic>> _fetchRailwireStates() async {
+    if (ApiUrls.isRailwire) {
+      return sl<DioClient>().getRailwire(ApiUrls.railwireStateListURL);
+    }
+    final token = await RailwireAuth.token();
+    final response = await RailwireAuth.dio.get<String>(
+      ApiUrls.railwireStateListURL,
+      options: Options(
+        responseType: ResponseType.plain,
+        headers: {'Authorization': '${RailwireAuth.authScheme} $token'},
+      ),
+    );
+    return jsonDecode(response.data ?? '') as Map<String, dynamic>;
   }
 }

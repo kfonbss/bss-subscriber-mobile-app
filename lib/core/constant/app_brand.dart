@@ -21,13 +21,24 @@ class AppBrand {
 
   static const String appName = isKfon ? 'KFON' : 'RailWire';
 
-  static void setTenant(String? tenantId) {
+  // Cached current tenant name, for [isLakshadweep].
+  static String? _currentTenantName;
+
+  static void setTenant(String? tenantId, {String? tenantName}) {
     _currentTenantId = tenantId;
+    _currentTenantName = tenantName;
   }
 
   static bool get isRailWire => appName == 'RailWire';
 
   static bool get isLd => isLdTenant(_currentTenantId);
+
+  /// The Lakshadweep circle, which uses the Java APIs. The name is checked as
+  /// well as the code because RailWire's `state_list` also gives Andhra
+  /// Pradesh the code `LD`.
+  static bool get isLakshadweep =>
+      isLd &&
+      (_currentTenantName ?? '').toLowerCase().contains('lakshadweep');
 
   /// Whether a tenant has already been chosen (and saved) on this device.
   static bool get hasTenant => (_currentTenantId ?? '').trim().isNotEmpty;

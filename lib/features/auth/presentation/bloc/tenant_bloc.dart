@@ -1,4 +1,4 @@
-import 'package:kfon_subscriber/core/constant/api_urls.dart';
+import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entity/tenant_entity.dart';
@@ -51,7 +51,7 @@ class TenantBloc extends Bloc<TenantEvent, TenantState> {
     for (final tenant in tenants) {
       // RailWire states can share a code (NE2), so the name must match too.
       if (tenant.code.trim().toUpperCase() == savedCode.toUpperCase() &&
-          (!ApiUrls.isRailwire || tenant.name == savedName)) {
+          (!AppBrand.isRailWire || tenant.name == savedName)) {
         return tenant;
       }
     }

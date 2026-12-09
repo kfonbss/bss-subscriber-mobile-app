@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/network/dio_client.dart';
@@ -48,6 +49,19 @@ import 'features/auth/data/repository/auth_repository_imp.dart';
 import 'features/auth/domain/repository/auth_repository.dart';
 
 final sl = GetIt.instance;
+
+/// Bumped by [resetServiceLocator]; the app root rebuilds its blocs on it.
+final apiModeVersion = ValueNotifier<int>(0);
+
+/// Registers everything again after the selected circle switched the APIs
+/// between PHP and Java ([ApiUrls.isRailwire]). [DioClient] and the
+/// repositories are built once, so otherwise they'd keep the previous
+/// circle's base URL, interceptor and implementations.
+Future<void> resetServiceLocator() async {
+  await sl.reset();
+  setUpServiceLocator();
+  apiModeVersion.value++;
+}
 
 void setUpServiceLocator() {
   // main() runs again in the same process when the activity is recreated

@@ -56,12 +56,16 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
   );
+  final showIntro = await PreferenceUtils.showIntroScreen();
+  final tenantId = await PreferenceUtils.getTenantId() ?? '';
+  // Before the service locator: the circle decides PHP or Java APIs.
+  AppBrand.setTenant(
+    tenantId,
+    tenantName: await PreferenceUtils.getTenantName(),
+  );
   setUpServiceLocator();
   // Not awaited, so a slow login can't hold the splash; requests share it.
   if (ApiUrls.isRailwire) RailwireAuth.token().ignore();
-  final showIntro = await PreferenceUtils.showIntroScreen();
-  final tenantId = await PreferenceUtils.getTenantId() ?? '';
-  AppBrand.setTenant(tenantId);
   await AppLocale.load();
   await RatingEligibilityManager.instance.init();
   runApp(MyApp(showIntro: showIntro, tenantId: tenantId));
@@ -78,19 +82,36 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  final AuthBloc _authBloc = AuthBloc(authRepository: sl<AuthRepository>());
-
-  late final ProfileBloc _profileBloc;
-  late final HomeBloc _homeBloc;
+  late AuthBloc _authBloc;
+  late ProfileBloc _profileBloc;
+  late HomeBloc _homeBloc;
 
   @override
   void initState() {
     super.initState();
     FCMService.instance.initialize();
+    _createBlocs();
+    AppLocale.notifier.addListener(_onLocaleChanged);
+    apiModeVersion.addListener(_onApiModeChanged);
+  }
+
+  void _createBlocs() {
+    _authBloc = AuthBloc(authRepository: sl<AuthRepository>());
     _profileBloc = ProfileBloc(repository: sl<ProfileRepository>());
     _homeBloc = HomeBloc(repository: sl<HomeRepository>());
     _authBloc.add(const CheckAuthStatus());
-    AppLocale.notifier.addListener(_onLocaleChanged);
+  }
+
+  /// The service locator was rebuilt for the other API (PHP or Java), so the
+  /// blocs are recreated with its repositories.
+  void _onApiModeChanged() {
+    final old = [_authBloc, _profileBloc, _homeBloc];
+    setState(_createBlocs);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final bloc in old) {
+        bloc.close();
+      }
+    });
   }
 
   @override
@@ -154,7 +175,7 @@ class _MyAppState extends State<MyApp> {
             }
             if (state is Authenticated) {
               return MainPage();
-            } else if (widget.tenantId.isEmpty) {
+            } else if (!AppBrand.hasTenant) {
               return TenantScreen();
             } else if (widget.showIntro) {
               return IntroScreenPage();
@@ -174,6 +195,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     AppLocale.notifier.removeListener(_onLocaleChanged);
+    apiModeVersion.removeListener(_onApiModeChanged);
     _authBloc.close();
     _profileBloc.close();
     _homeBloc.close();

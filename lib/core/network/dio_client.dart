@@ -11,8 +11,8 @@ import 'package:kfon_subscriber/core/network/interceptors/railwire_auth_intercep
 class DioClient {
   late final Dio _dio;
 
-  static const _timeout =
-      ApiUrls.isRailwire ? RailwireAuth.timeout : Duration(seconds: 10);
+  static Duration get _timeout =>
+      ApiUrls.isRailwire ? RailwireAuth.timeout : const Duration(seconds: 10);
 
   DioClient()
     : _dio = Dio(
