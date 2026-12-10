@@ -6,6 +6,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot_password';
   static const String otpVerification = '/otp_verification';
   static const String newPassword = '/new_password';
+  static const String mandatoryChangePassword = '/mandatory_change_password';
   static const String mainPage = '/main_page';
   static const String enquiryListPage = '/enquiry_list_page';
   static const String homeEnquiryForm = '/home_enquiry_form';

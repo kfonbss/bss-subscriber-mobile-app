@@ -20,6 +20,12 @@ class VerifyOtpEntity extends Equatable {
   /// Sub-user type from login (e.g. `CO_USER`). `null` for primary LNP account.
   final String? lnpSubUserType;
 
+  /// Whether the user's password has expired and must be changed.
+  final bool isPasswordExpired;
+  final String? designation;
+  final dynamic deviceConsent;
+  final dynamic financeDialogue;
+
   const VerifyOtpEntity({
     required this.userId,
     required this.username,
@@ -33,6 +39,10 @@ class VerifyOtpEntity extends Equatable {
     required this.expiresIn,
     required this.userRole,
     this.lnpSubUserType,
+    this.isPasswordExpired = false,
+    this.designation,
+    this.deviceConsent,
+    this.financeDialogue,
   });
 
   bool get hasAllowedRole => userRole != null;
@@ -50,5 +60,9 @@ class VerifyOtpEntity extends Equatable {
     expiresIn,
     userRole,
     lnpSubUserType,
+    isPasswordExpired,
+    designation,
+    deviceConsent,
+    financeDialogue,
   ];
 }

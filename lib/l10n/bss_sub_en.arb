@@ -27,10 +27,13 @@
   "internetWorksForYou": "Internet That Works for You",
   "enjoyHighSpeed": "Enjoy high-speed, secure, and cost-effective internet designed for every household and business.",
   "welcomeText": "Welcome to {name}",
-  "enterUsername": "Enter Username",
-  "enterPassword": "Enter Password",
+  "enterUsername": "Enter Your Username",
+  "enterPassword": "Enter Your Password",
   "forgotPassword": "Forgot Password?",
   "signIn": "Sign In",
+  "signInWithOtp": "Sign in with OTP",
+  "signInWithOtpDescription": "Enter your registered mobile number to receive an OTP",
+  "sendOtp": "Send OTP",
   "selectSubjectKey": "Select Subject",
   "resolvedIn": "Resolved in {time}",
   "@resolvedIn": {
@@ -306,6 +309,10 @@
 
 
   "securitySettings": "Security Settings",
+  "changeYourPassword": "Change Your Password",
+  "otpVerifiedSuccessfully": "OTP verified successfully",
+  "verifyOtp": "Verify OTP",
+  "mandatoryPasswordChangeDescription": "For your security, please change your password before continuing.",
   "changeAppPortalPassword": "Change {appName} Portal Password",
   "@changeAppPortalPassword": {
     "placeholders": {
@@ -806,7 +813,7 @@
   "date": "Date",
   "unableToLoadInvoicePdf": "Unable to load invoice PDF",
   "downloading": "Downloading...",
-  "selectedCircle": "SELECTED CIRCLE",
+  "selectedCircle": "Selected Circle",
   "accountVerified": "Account Verified! 🎉",
   "accountVerifiedMessage": "Congratulations! your account has been verified from our system. Please login first before enjoy our amazing experience. We hope you enjoy it!",
   "startNow": "Start Now",
@@ -819,6 +826,7 @@
   "selectStateToContinue": "Select your state to continue with the login",
   "verificationExpiredPleaseVerifyTheOtpAgain": "Verification expired. Please verify the OTP again.",
   "searchState": "Search state",
+  "searchStateOrCircle": "Search state or circle",
   "noStatesFound": "No states found",
   "continueText": "Continue",
   "failedToLoadTapToRetry": "Failed to load. Tap to retry",

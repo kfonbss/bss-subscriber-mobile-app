@@ -36,6 +36,11 @@ class LogoutRequested extends AuthEvent {
   const LogoutRequested();
 }
 
+/// The mandatory (first login / expired) password change succeeded.
+class MandatoryPasswordChanged extends AuthEvent {
+  const MandatoryPasswordChanged();
+}
+
 class ResendOTP extends AuthEvent {
   final String loginSessionToken;
 
@@ -99,4 +104,14 @@ class ResetPasswordRequested extends AuthEvent {
 
   @override
   List<Object?> get props => [username, newPassword];
+}
+
+/// Sign in with OTP (RailWire PHP circles): sends the login OTP to [mobile].
+class OtpLoginRequested extends AuthEvent {
+  final String mobile;
+
+  const OtpLoginRequested({required this.mobile});
+
+  @override
+  List<Object?> get props => [mobile];
 }

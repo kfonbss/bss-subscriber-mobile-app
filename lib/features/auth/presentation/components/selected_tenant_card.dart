@@ -1,23 +1,25 @@
-import 'package:kfon_subscriber/core/constant/app_assets.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 
 class SelectedTenantCard extends StatelessWidget {
   final String circleName;
   final VoidCallback onEdit;
 
+  /// The circle dropdown is open: the chevron points up.
+  final bool isOpen;
+
   const SelectedTenantCard({
     super.key,
     required this.circleName,
     required this.onEdit,
+    this.isOpen = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    // The whole card opens the picker, not just the edit button.
+    // The whole card opens the picker, not just the chevron.
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onEdit,
@@ -68,7 +70,7 @@ class SelectedTenantCard extends StatelessWidget {
                   // No circle yet (first launch): ask for one.
                   circleName.isEmpty
                       ? context.bssSubL10n.chooseYourCircle
-                      : circleName.toUpperCase(),
+                      : circleName,
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w600,
@@ -81,25 +83,22 @@ class SelectedTenantCard extends StatelessWidget {
             ),
           ),
 
-          // ── Edit button ───────────────────────────
-          GestureDetector(
-            onTap: onEdit,
-            child: Container(
-              width: 40.w,
-              height: 40.w,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColor.kIconBackground,
-                shape: BoxShape.circle,
-              ),
-              child: SvgPicture.asset(
-                AppAssets.editPencil,
-                width: 20.w,
-                height: 20.w,
-                colorFilter: ColorFilter.mode(
-                  AppColor.kPrimaryColor,
-                  BlendMode.srcIn,
-                ),
+          // ── Chevron ───────────────────────────────
+          Container(
+            width: 40.w,
+            height: 40.w,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColor.kIconBackground,
+              shape: BoxShape.circle,
+            ),
+            child: AnimatedRotation(
+              turns: isOpen ? 0.5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: AppColor.kPrimaryColor,
+                size: 24.w,
               ),
             ),
           ),

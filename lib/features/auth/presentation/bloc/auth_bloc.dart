@@ -29,12 +29,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<LoadSelectedTenant>(_onLoadSelectedTenant);
     on<LoginRequested>(_onLoginRequested);
     on<LogoutRequested>(_onLogoutRequested);
+    on<MandatoryPasswordChanged>(_onMandatoryPasswordChanged);
     on<ResendOTP>(_onResendOTP);
     on<VerifyOtpRequested>(_onVerifyOtpRequested);
     on<SendForgotPasswordOtpRequested>(_onSendForgotPasswordOtpRequested);
     on<ResendForgotPasswordOtpRequested>(_onResendForgotPasswordOtpRequested);
     on<VerifyForgotPasswordOtpRequested>(_onVerifyForgotPasswordOtpRequested);
     on<ResetPasswordRequested>(_onResetPasswordRequested);
+    on<OtpLoginRequested>(_onOtpLoginRequested);
   }
 
   Future<void> _onLoadSelectedTenant(
@@ -70,14 +72,21 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(const Unauthenticated());
       } else {
         final userProfile = await authRepository.getUserProfile();
-        userProfile.fold(
-          (failure) {
-            emit(const Unauthenticated());
-          },
-          (profileEntity) {
-            emit(const Authenticated());
-          },
-        );
+        if (userProfile.isLeft()) {
+          emit(const Unauthenticated());
+          return;
+        }
+        // A pending first-login password change survives restarts.
+        if (!await PreferenceUtils.isPasswordChangeRequired()) {
+          emit(const Authenticated());
+        } else if ((await PreferenceUtils.getPasswordChangeUsername())
+            .isEmpty) {
+          // No username to send the OTP to: log in again.
+          await PreferenceUtils.clearAll(false);
+          emit(const Unauthenticated());
+        } else {
+          emit(const PasswordChangeRequired(onLaunch: true));
+        }
       }
     } catch (e) {
       emit(const Unauthenticated());
@@ -154,6 +163,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
   }
 
+  /// Sign in with OTP: `sendotplogin` to the typed number. Resend and verify
+  /// then go through [_railwireResendOtp] / [_railwireVerifyOtp].
+  Future<void> _onOtpLoginRequested(
+    OtpLoginRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    final result = await sl<RailwireAuthRepository>().sendOtpLogin(
+      event.mobile,
+    );
+    result.fold(
+      (error) => emit(OtpLoginFailed(errorMessage: error.message)),
+      (mobile) => emit(OtpLoginSent(mobileNumber: mobile)),
+    );
+  }
+
   /// RailWire OTPs have no reference or session token; the OTP screen only
   /// needs the number it was sent to.
   AuthEntity _railwireOtpEntity(String mobile) =>
@@ -184,6 +209,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     // Drives the loader on the logout sheet's Logout button.
     emit(const LogoutLoading());
+    // clearAll(false): a login saved with Remember Me stays, so the login
+    // screen is filled in again after logout. Unticking it on the next
+    // sign in removes it.
     try {
       // RailWire has no logout API, so only local data is cleared. A KFON
       // refresh token left from an earlier login must not be sent there.
@@ -196,7 +224,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             emit(LogoutFailure(errorMessage: error.toString()));
           },
           (_) async {
-            await PreferenceUtils.clearAll(true);
+            await PreferenceUtils.clearAll(false);
             _authEntity = null;
             forgotPasswordUsername = null;
             forgotPasswordToken = null;
@@ -206,7 +234,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           },
         );
       } else {
-        await PreferenceUtils.clearAll(true);
+        await PreferenceUtils.clearAll(false);
         _authEntity = null;
         forgotPasswordUsername = null;
         forgotPasswordToken = null;
@@ -217,6 +245,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (e) {
       emit(LogoutFailure(errorMessage: e.toString()));
     }
+  }
+
+  Future<void> _onMandatoryPasswordChanged(
+    MandatoryPasswordChanged event,
+    Emitter<AuthState> emit,
+  ) async {
+    await PreferenceUtils.setPasswordChangeRequired(false);
+    emit(const Authenticated());
   }
 
   Future<void> _onResendOTP(ResendOTP event, Emitter<AuthState> emit) async {
@@ -314,7 +350,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
         _authEntity = null;
         otpRefId = null;
-        emit(const OtpVerified());
+        final mustChangePassword =
+            response.isFirstLogin || response.isPasswordExpired;
+        // Always mirror this login's response, so a flag left over from an
+        // earlier (unfinished) login is cleared when this user needs none.
+        await PreferenceUtils.setPasswordChangeRequired(
+          mustChangePassword,
+          username: response.username,
+        );
+        if (mustChangePassword) {
+          emit(const PasswordChangeRequired());
+        } else {
+          emit(const OtpVerified());
+        }
       }
     } catch (e) {
       emit(OtpVerificationFailed(errorMessage: e.toString()));

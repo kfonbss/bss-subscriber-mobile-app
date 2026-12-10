@@ -71,6 +71,12 @@ class ApiUrls {
   static const String railwireTicketFeedbackURL = 'Newsubapp_api/feedback';
   static String get baseURL =>
       isRailwire ? railwireBaseURL : dotenv.env['BASE_URL'] ?? '';
+
+  /// The current API ([baseURL], which follows the circle) is a UAT / QA
+  /// server, e.g. `uatapi.railwire.co.in` or `rwbssqaapi.sritindia.com`.
+  /// Shown next to the version on About App, so testers know the build.
+  static bool get isUat =>
+      RegExp(r'uat|qa').hasMatch(Uri.tryParse(baseURL)?.host ?? '');
   static const String subscriberManagementService =
       'bss-subscriber-management-service/api';
   static const String packageManagementService =

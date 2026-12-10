@@ -28,12 +28,17 @@ class RailwireAuthRepositoryImp extends RailwireAuthRepository {
   /// `verifyotplogin` needs the state `sendotplogin` reported for the number.
   String _otpStateCode = '';
 
+  /// Sign in with OTP: no password login, so the user comes from
+  /// `verifyotplogin`.
+  bool _otpOnlyLogin = false;
+
   @override
   Future<Either<Failure, RailwireUserEntity>> login({
     required String username,
     required String password,
   }) async {
     _pendingUser = null;
+    _otpOnlyLogin = false;
     _otpMobile = '';
     _lastSentOtp = '';
     try {
@@ -69,8 +74,17 @@ class RailwireAuthRepositoryImp extends RailwireAuthRepository {
   }
 
   @override
+  Future<Either<Failure, String>> sendOtpLogin(String mobile) {
+    _pendingUser = null;
+    _otpOnlyLogin = true;
+    _otpMobile = mobile.trim();
+    _lastSentOtp = '';
+    return sendLoginOtp();
+  }
+
+  @override
   Future<Either<Failure, String>> sendLoginOtp() async {
-    if (_pendingUser == null) return Left(_sessionExpired);
+    if (_pendingUser == null && !_otpOnlyLogin) return Left(_sessionExpired);
     try {
       final json = await sl<DioClient>().postRailwire(
         ApiUrls.railwireSendLoginOtpURL,
@@ -97,7 +111,7 @@ class RailwireAuthRepositoryImp extends RailwireAuthRepository {
   @override
   Future<Either<Failure, Unit>> verifyLoginOtp(String otp) async {
     final user = _pendingUser;
-    if (user == null) return Left(_sessionExpired);
+    if (user == null && !_otpOnlyLogin) return Left(_sessionExpired);
     try {
       final json = await sl<DioClient>().postRailwire(
         ApiUrls.railwireVerifyLoginOtpURL,
@@ -108,14 +122,33 @@ class RailwireAuthRepositoryImp extends RailwireAuthRepository {
         },
         sensitive: true,
       );
-      return _data(json).fold(Left.new, (_) async {
-        await PreferenceUtils.setRailwireUser(jsonEncode(user));
+      return _data(json).fold(Left.new, (data) async {
+        // Sign in with OTP: the user comes with the OTP check.
+        final saved = user ?? _userIn(data);
+        if (saved == null) return Left(ServerFailure(appL10n.invalidResponse));
+        await PreferenceUtils.setRailwireUser(jsonEncode(saved));
         _pendingUser = null;
+        _otpOnlyLogin = false;
         return const Right(unit);
       });
     } catch (e) {
       return Left(APIResponse.fromError(e).failure);
     }
+  }
+
+  /// The `userlogin`-shaped user in a `verifyotplogin` response: [data]
+  /// itself or a map (or first list item) inside it, with a `subscriberid`.
+  /// Calls such as `lastrechhistory` need that id, so without it: null.
+  Map<String, dynamic>? _userIn(Map<String, dynamic> data) {
+    bool hasId(Object? m) =>
+        m is Map<String, dynamic> &&
+        (m['subscriberid']?.toString().trim() ?? '').isNotEmpty;
+    if (hasId(data)) return data;
+    for (final value in data.values) {
+      final item = value is List && value.isNotEmpty ? value.first : value;
+      if (hasId(item)) return item as Map<String, dynamic>;
+    }
+    return null;
   }
 
   Failure get _sessionExpired =>

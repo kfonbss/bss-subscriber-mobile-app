@@ -1,5 +1,6 @@
 import 'package:kfon_subscriber/core/constant/app_assets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -11,6 +12,7 @@ class LoginTextField extends StatelessWidget {
   final int? maxLength;
   final TextCapitalization? textCapitalization;
   final String? Function(String?)? validator;
+  final List<TextInputFormatter>? inputFormatters;
 
   const LoginTextField({
     super.key,
@@ -21,6 +23,7 @@ class LoginTextField extends StatelessWidget {
     this.maxLength,
     this.textCapitalization,
     this.validator,
+    this.inputFormatters,
   });
 
   @override
@@ -33,6 +36,7 @@ class LoginTextField extends StatelessWidget {
       },
       maxLines: 1,
       maxLength: maxLength,
+      inputFormatters: inputFormatters,
       textAlignVertical: TextAlignVertical.center,
       keyboardType: textInputType ?? TextInputType.text,
       textCapitalization: textCapitalization ?? TextCapitalization.words,

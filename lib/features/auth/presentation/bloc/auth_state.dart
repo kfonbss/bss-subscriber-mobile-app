@@ -109,6 +109,20 @@ class OtpVerified extends AuthState {
   const OtpVerified();
 }
 
+/// Logged in, but the backend flagged a first login / expired password: the
+/// user must change the password before reaching the app.
+class PasswordChangeRequired extends AuthState {
+  /// `true` when found at app launch: the app's home shows the change screen.
+  /// From OTP login the OTP page opens it instead, so it isn't built twice
+  /// (each copy would send its own OTP).
+  final bool onLaunch;
+
+  const PasswordChangeRequired({this.onLaunch = false});
+
+  @override
+  List<Object?> get props => [onLaunch];
+}
+
 class ForgotPasswordOtpVerified extends AuthState {
   const ForgotPasswordOtpVerified();
 }
@@ -147,6 +161,26 @@ class LogoutFailure extends AuthState {
   final String errorMessage;
 
   const LogoutFailure({required this.errorMessage});
+
+  @override
+  List<Object?> get props => [errorMessage];
+}
+
+/// Sign in with OTP: the OTP went to [mobileNumber]. Its own state, so the
+/// login page (still under the mobile number page) doesn't react to it.
+class OtpLoginSent extends AuthState {
+  final String mobileNumber;
+
+  const OtpLoginSent({required this.mobileNumber});
+
+  @override
+  List<Object?> get props => [mobileNumber];
+}
+
+class OtpLoginFailed extends AuthState {
+  final String errorMessage;
+
+  const OtpLoginFailed({required this.errorMessage});
 
   @override
   List<Object?> get props => [errorMessage];

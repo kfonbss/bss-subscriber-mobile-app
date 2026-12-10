@@ -44,6 +44,9 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
   /// Atom return URL the result is posted to (after the reachability fix).
   Uri? _atomReturnUri;
 
+  /// Atom's own checkout page has loaded (a page off our hosts).
+  bool _atomPageLoaded = false;
+
   /// RailWire's gateway page: a page off RailWire's site (the gateway) has
   /// loaded, and then one on it (RailWire's result page). Going back before
   /// that asks first; after it, back just leaves.
@@ -94,8 +97,31 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
   }
 
   void _checkForPaymentResult(String url) {
-    final result = AtomPayCheckout.statusFromUrl(url, _atomReturnUri);
+    final result = _atomResult(url);
     if (result != null) _finish(result);
+  }
+
+  /// The payment result [url] stands for, or null to keep loading it.
+  /// After "Yes, cancel" on Atom's page the backend sends the WebView to
+  /// the web portal's home page, which has no status: once Atom's page has
+  /// loaded, any such page of ours ends the payment as cancelled instead
+  /// of showing the portal. (A status check isn't used for it: an order
+  /// still pending there would be shown as a success.)
+  RechargeStatus? _atomResult(String url) {
+    final uri = Uri.tryParse(url);
+    final isWeb =
+        uri != null && (uri.isScheme('http') || uri.isScheme('https'));
+    if (isWeb && !AtomPayCheckout.isOwnPage(url, _atomReturnUri)) {
+      _atomPageLoaded = true;
+    }
+    final result = AtomPayCheckout.statusFromUrl(url, _atomReturnUri);
+    if (result != null) return result;
+    if (_atomPageLoaded &&
+        AtomPayCheckout.isUnknownOwnPage(url, _atomReturnUri)) {
+      debugPrint('💳 Atom ended on $url with no status: cancelled');
+      return RechargeStatus.paymentCancelled;
+    }
+    return null;
   }
 
   // 👇 print page HTML content after load
@@ -186,10 +212,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
             _openExternalApp(request.url);
             return NavigationDecision.prevent;
           }
-          final result = AtomPayCheckout.statusFromUrl(
-            request.url,
-            _atomReturnUri,
-          );
+          final result = _atomResult(request.url);
           if (result != null) {
             _finish(result);
             return NavigationDecision.prevent;

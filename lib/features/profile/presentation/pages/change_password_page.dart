@@ -8,6 +8,9 @@ import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:kfon_subscriber/features/auth/presentation/bloc/auth_event.dart';
 import 'package:kfon_subscriber/features/auth/presentation/bloc/auth_state.dart';
+import 'package:kfon_subscriber/features/auth/domain/repository/auth_repository.dart';
+import 'package:kfon_subscriber/features/auth/presentation/bloc/first_login_password_cubit.dart';
+import 'package:kfon_subscriber/features/auth/presentation/components/password_change_otp_sheet.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/core/validator/validators.dart';
 import 'package:kfon_subscriber/features/profile/domain/params/change_password_params.dart';
@@ -26,7 +29,15 @@ import 'package:kfon_subscriber/core/constant/app_assets.dart';
 class ChangePasswordPage extends StatefulWidget {
   final PasswordChangeEnum type;
 
-  const ChangePasswordPage({super.key, required this.type});
+  /// First login / expired password: the user can't leave this screen (no
+  /// back) until the password is changed; the only way out is Logout.
+  final bool isMandatory;
+
+  const ChangePasswordPage({
+    super.key,
+    required this.type,
+    this.isMandatory = false,
+  });
 
   @override
   State<ChangePasswordPage> createState() => _ChangePasswordPageState();
@@ -44,9 +55,25 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     repository: sl<ProfileRepository>(),
   );
 
+  /// Mandatory mode only: OTP-confirmed change without the current password.
+  final FirstLoginPasswordCubit _firstLoginCubit = FirstLoginPasswordCubit(
+    repository: sl<AuthRepository>(),
+  );
+  bool _otpSheetOpen = false;
+
   /// Only the BSS portal password has an API so far; the other types keep
   /// their previous (UI-only) behaviour.
   bool get _isPortal => widget.type == PasswordChangeEnum.bss;
+
+  /// Mandatory mode: the OTP step is done, so the password can be reset.
+  bool get _otpVerified => _firstLoginCubit.state.isOtpVerified;
+
+  @override
+  void initState() {
+    super.initState();
+    // Same order as the web portal: OTP first, then the new password.
+    if (widget.isMandatory) _firstLoginCubit.sendOtp();
+  }
 
   @override
   void dispose() {
@@ -54,6 +81,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     newPassTextEditingController.dispose();
     conformPassTextEditingController.dispose();
     _cubit.close();
+    _firstLoginCubit.close();
     super.dispose();
   }
 
@@ -64,6 +92,18 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     }
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
+    if (widget.isMandatory && !_otpVerified) {
+      // Sending the OTP failed earlier: send it again (reopens the sheet).
+      _firstLoginCubit.sendOtp();
+      return;
+    }
+    if (widget.isMandatory) {
+      _firstLoginCubit.resetPassword(
+        newPassword: newPassTextEditingController.text,
+        confirmPassword: conformPassTextEditingController.text,
+      );
+      return;
+    }
     _cubit.changePortalPassword(
       ChangePasswordParams(
         oldPassword: currentPassTextEditingController.text,
@@ -119,14 +159,105 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           );
         }
       },
-      child: _buildPage(l10n),
+      child:
+          widget.isMandatory
+              ? PopScope(
+                canPop: false,
+                child: BlocListener<AuthBloc, AuthState>(
+                  listenWhen: (_, state) => state is Authenticated,
+                  listener: (context, _) {
+                    Navigator.of(
+                      context,
+                      rootNavigator: true,
+                    ).pushNamedAndRemoveUntil(
+                      AppRoutes.mainPage,
+                      (route) => false,
+                    );
+                  },
+                  child: BlocListener<
+                    FirstLoginPasswordCubit,
+                    FirstLoginPasswordState
+                  >(
+                    bloc: _firstLoginCubit,
+                    listener:
+                        (context, state) => _onFirstLoginState(state, l10n),
+                    child: _buildPage(l10n),
+                  ),
+                ),
+              )
+              : _buildPage(l10n),
     );
+  }
+
+  /// Mandatory change done: keep a remembered password in step with the new
+  /// one, then let [AuthBloc] clear the pending flag. Its `Authenticated`
+  /// state opens Home (see the listener in [build]).
+  Future<void> _onMandatoryPasswordChanged(BssSubLocalizations l10n) async {
+    final savedPassword = await PreferenceUtils.getPassword();
+    final savedUsername = await PreferenceUtils.getUsername();
+    if (savedPassword != null && savedUsername != null) {
+      await PreferenceUtils.saveLoginCredentials(
+        savedUsername,
+        newPassTextEditingController.text,
+      );
+    }
+    if (!mounted) return;
+    DialogUtil().showCustomSnackbar(
+      context: context,
+      content: l10n.passwordUpdatedSuccessfullyTitle,
+      isError: false,
+    );
+    context.read<AuthBloc>().add(const MandatoryPasswordChanged());
+  }
+
+  void _onFirstLoginState(
+    FirstLoginPasswordState state,
+    BssSubLocalizations l10n,
+  ) {
+    switch (state.status) {
+      case FirstLoginPasswordStatus.otpSent:
+        if (!_otpSheetOpen) _showOtpSheet();
+      case FirstLoginPasswordStatus.otpVerified:
+        if (_otpSheetOpen) Navigator.of(context).pop();
+        DialogUtil().showCustomSnackbar(
+          context: context,
+          content: l10n.otpVerifiedSuccessfully,
+        );
+      case FirstLoginPasswordStatus.success:
+        _onMandatoryPasswordChanged(l10n);
+      case FirstLoginPasswordStatus.failure when !_otpSheetOpen:
+        // Sending the OTP or the reset failed; OTP errors show in the sheet.
+        DialogUtil().showCustomSnackbar(
+          context: context,
+          content: state.errorMessage ?? l10n.somethingWentWrong,
+          isError: true,
+        );
+      default:
+        break;
+    }
+  }
+
+  Future<void> _showOtpSheet() async {
+    _otpSheetOpen = true;
+    await showAppModalBottomSheet<void>(
+      context: context,
+      topRadius: 20,
+      isDismissible: false,
+      enableDrag: false,
+      builder:
+          (_) => BlocProvider.value(
+            value: _firstLoginCubit,
+            child: const PasswordChangeOtpSheet(),
+          ),
+    );
+    _otpSheetOpen = false;
   }
 
   Widget _buildPage(BssSubLocalizations l10n) {
     return CommonAppBar(
-      onBackPressed: () => Navigator.pop(context),
-      title: l10n.securitySettings,
+      onBackPressed: widget.isMandatory ? null : () => Navigator.pop(context),
+      title:
+          widget.isMandatory ? l10n.changeYourPassword : l10n.securitySettings,
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20.0),
         child: Column(
@@ -134,7 +265,19 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 40,
           children: [
-            Text(_getLabel(widget.type, l10n), style: _titleStyle),
+            if (widget.isMandatory)
+              Text(
+                l10n.mandatoryPasswordChangeDescription,
+                style: TextStyle(
+                  fontFamily: 'GeneralSans',
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w400,
+                  height: 1.5,
+                  color: AppColor.kTextSecondaryDark,
+                ),
+              )
+            else
+              Text(_getLabel(widget.type, l10n), style: _titleStyle),
             Form(
               key: _formKey,
               child: Column(
@@ -143,17 +286,18 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                 // edges (was centred, so fields sat inset from the labels).
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CommonPasswordTextField(
-                    textEditingController: currentPassTextEditingController,
-                    hintText: l10n.enterYourPassword,
-                    heading: l10n.currentPassword,
-                    validator:
-                        (v) => Validators.validateRequired(
-                          v,
-                          fieldName: l10n.currentPassword,
-                          l10n: l10n,
-                        ),
-                  ),
+                  if (!widget.isMandatory)
+                    CommonPasswordTextField(
+                      textEditingController: currentPassTextEditingController,
+                      hintText: l10n.enterYourPassword,
+                      heading: l10n.currentPassword,
+                      validator:
+                          (v) => Validators.validateRequired(
+                            v,
+                            fieldName: l10n.currentPassword,
+                            l10n: l10n,
+                          ),
+                    ),
                   CommonPasswordTextField(
                     textEditingController: newPassTextEditingController,
                     hintText: l10n.enterNewPasswordHint,
@@ -181,21 +325,37 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               children: [
                 BlocBuilder<ChangePasswordCubit, ChangePasswordState>(
                   bloc: _cubit,
-                  builder: (context, state) {
-                    return PrimaryButton(
-                      label: l10n.updatePassword,
-                      borderRadius: 10,
-                      height: 52.h,
-                      // TODO(BE): Internet password has no API yet, so its
-                      // Update button stays disabled until it's integrated.
-                      onClicked:
-                          widget.type == PasswordChangeEnum.internet
-                              ? null
-                              : () => _onUpdatePressed(l10n),
-                      isLoading: state is ChangePasswordLoading,
-                      textStyle: _buttonTextStyle,
-                    );
-                  },
+                  builder:
+                      (context, state) => BlocBuilder<
+                        FirstLoginPasswordCubit,
+                        FirstLoginPasswordState
+                      >(
+                        bloc: _firstLoginCubit,
+                        builder: (context, firstLoginState) {
+                          return PrimaryButton(
+                            label: l10n.updatePassword,
+                            borderRadius: 10,
+                            height: 52.h,
+                            // TODO(BE): Internet password has no API yet, so its
+                            // Update button stays disabled until it's integrated.
+                            onClicked:
+                                widget.type == PasswordChangeEnum.internet
+                                    ? null
+                                    : () => _onUpdatePressed(l10n),
+                            isLoading:
+                                state is ChangePasswordLoading ||
+                                (widget.isMandatory &&
+                                    ((firstLoginState.status ==
+                                                FirstLoginPasswordStatus
+                                                    .sendingOtp &&
+                                            !_otpSheetOpen) ||
+                                        firstLoginState.status ==
+                                            FirstLoginPasswordStatus
+                                                .resetting)),
+                            textStyle: _buttonTextStyle,
+                          );
+                        },
+                      ),
                 ),
               ],
             ),

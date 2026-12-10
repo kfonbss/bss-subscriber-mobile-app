@@ -55,16 +55,26 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
   }
 
   @override
-  String get enterUsername => 'Enter Username';
+  String get enterUsername => 'Enter Your Username';
 
   @override
-  String get enterPassword => 'Enter Password';
+  String get enterPassword => 'Enter Your Password';
 
   @override
   String get forgotPassword => 'Forgot Password?';
 
   @override
   String get signIn => 'Sign In';
+
+  @override
+  String get signInWithOtp => 'Sign in with OTP';
+
+  @override
+  String get signInWithOtpDescription =>
+      'Enter your registered mobile number to receive an OTP';
+
+  @override
+  String get sendOtp => 'Send OTP';
 
   @override
   String get selectSubjectKey => 'Select Subject';
@@ -693,6 +703,19 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String get securitySettings => 'Security Settings';
+
+  @override
+  String get changeYourPassword => 'Change Your Password';
+
+  @override
+  String get otpVerifiedSuccessfully => 'OTP verified successfully';
+
+  @override
+  String get verifyOtp => 'Verify OTP';
+
+  @override
+  String get mandatoryPasswordChangeDescription =>
+      'For your security, please change your password before continuing.';
 
   @override
   String changeAppPortalPassword(String appName) {
@@ -1858,7 +1881,7 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
   String get downloading => 'Downloading...';
 
   @override
-  String get selectedCircle => 'SELECTED CIRCLE';
+  String get selectedCircle => 'Selected Circle';
 
   @override
   String get accountVerified => 'Account Verified! 🎉';
@@ -1902,6 +1925,9 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String get searchState => 'Search state';
+
+  @override
+  String get searchStateOrCircle => 'Search state or circle';
 
   @override
   String get noStatesFound => 'No states found';

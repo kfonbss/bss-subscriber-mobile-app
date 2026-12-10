@@ -26,6 +26,10 @@ class LoginPasswordTextField extends StatefulWidget {
 class _LoginPasswordTextFieldState extends State<LoginPasswordTextField> {
   bool obscureText = true;
 
+  void _setObscure(bool value) {
+    if (obscureText != value) setState(() => obscureText = value);
+  }
+
   @override
   Widget build(BuildContext context) {
     return TextFormField(
@@ -79,18 +83,24 @@ class _LoginPasswordTextFieldState extends State<LoginPasswordTextField> {
           ),
         ),
 
-        suffixIcon: IconButton(
-          iconSize: 20,
-          icon: Icon(
-            obscureText
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
+        // Shown only while the eye is pressed and held; hidden again on
+        // release. A Listener, not a gesture detector, so the release is
+        // seen even if the finger slides off the icon.
+        suffixIcon: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (_) => _setObscure(false),
+          onPointerUp: (_) => _setObscure(true),
+          onPointerCancel: (_) => _setObscure(true),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Icon(
+              obscureText
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              size: 20,
+            ),
           ),
-          onPressed: () {
-            setState(() {
-              obscureText = !obscureText;
-            });
-          },
         ),
 
         border: InputBorder.none,

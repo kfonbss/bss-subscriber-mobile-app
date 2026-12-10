@@ -32,6 +32,14 @@ class VerifyOtpModel {
   final List<dynamic> roleNames;
   final int expiresIn;
   final String? lnpSubUserType;
+  final bool isPasswordExpired;
+  final String? designation;
+
+  /// Type not yet confirmed by BE (sent as `null`), so kept as raw value.
+  final dynamic deviceConsent;
+
+  /// Type not yet confirmed by BE (sent as `null`), so kept as raw value.
+  final dynamic financeDialogue;
 
   const VerifyOtpModel({
     required this.userId,
@@ -46,6 +54,10 @@ class VerifyOtpModel {
     required this.roleNames,
     required this.expiresIn,
     this.lnpSubUserType,
+    this.isPasswordExpired = false,
+    this.designation,
+    this.deviceConsent,
+    this.financeDialogue,
   });
 
   factory VerifyOtpModel.fromJson(Map<String, dynamic> json) => VerifyOtpModel(
@@ -54,7 +66,8 @@ class VerifyOtpModel {
     token: json['token'] as String? ?? '',
     refreshToken: json['refreshToken'] as String? ?? '',
     isActive: json['isActive'] as bool? ?? false,
-    isFirstLogin: json['isFirstLogin'] as bool? ?? true,
+    // Missing flag must not force a password change on every user.
+    isFirstLogin: json['isFirstLogin'] as bool? ?? false,
     lastUpdate: json['lastUpdate'] as String?,
     expiresIn: json['expiresIn'] as int? ?? 0,
     tokenType: json['tokenType'] as String? ?? '',
@@ -65,6 +78,10 @@ class VerifyOtpModel {
             .toList() ??
         [],
     lnpSubUserType: json['lnpSubUserType'] as String? ?? '',
+    isPasswordExpired: json['isPasswordExpired'] as bool? ?? false,
+    designation: json['designation'] as String?,
+    deviceConsent: json['deviceConsent'],
+    financeDialogue: json['financeDialogue'],
   );
 
   Map<String, dynamic> toJson() {
@@ -73,6 +90,7 @@ class VerifyOtpModel {
       'username': username,
       'token': token,
       'isActive': isActive,
+      'isFirstLogin': isFirstLogin,
       'lastUpdate': lastUpdate,
       'tokenType': tokenType,
       'mobileNumber': mobileNumber,
@@ -80,6 +98,10 @@ class VerifyOtpModel {
       'expiresIn': expiresIn,
       'roleNames': roleNames,
       'lnpSubUserType': lnpSubUserType,
+      'isPasswordExpired': isPasswordExpired,
+      'designation': designation,
+      'deviceConsent': deviceConsent,
+      'financeDialogue': financeDialogue,
     };
   }
 
@@ -97,6 +119,10 @@ class VerifyOtpModel {
       expiresIn: expiresIn,
       userRole: resolveAllowedUserRole(roleNames),
       lnpSubUserType: lnpSubUserType,
+      isPasswordExpired: isPasswordExpired,
+      designation: designation,
+      deviceConsent: deviceConsent,
+      financeDialogue: financeDialogue,
     );
   }
 }

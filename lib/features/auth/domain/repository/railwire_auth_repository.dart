@@ -21,6 +21,12 @@ abstract class RailwireAuthRepository {
   /// prefilling the OTP screen in debug builds.
   String get lastSentOtp;
 
-  /// Verifies [otp] and saves the user from the last successful [login].
+  /// Sign in with OTP (no password), as in the old RailWire app: sends the
+  /// login OTP to [mobile]. [verifyLoginOtp] then saves the user that
+  /// `verifyotplogin` returns.
+  Future<Either<Failure, String>> sendOtpLogin(String mobile);
+
+  /// Verifies [otp] and saves the user: the one from the last successful
+  /// [login], or after [sendOtpLogin] the one `verifyotplogin` returns.
   Future<Either<Failure, Unit>> verifyLoginOtp(String otp);
 }

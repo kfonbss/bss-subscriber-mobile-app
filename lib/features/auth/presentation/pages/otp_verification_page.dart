@@ -153,6 +153,14 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                 _otpWidgetKey++;
               });
             }
+          } else if (state is PasswordChangeRequired) {
+            // First login / expired password: clear the stack so the user
+            // can't go back to login or OTP before changing it.
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              AppRoutes.mandatoryChangePassword,
+              (route) => false,
+            );
           } else if (state is ForgotPasswordOtpVerified) {
             Navigator.pushReplacementNamed(context, AppRoutes.newPassword);
           } else if (state is OtpVerificationFailed) {

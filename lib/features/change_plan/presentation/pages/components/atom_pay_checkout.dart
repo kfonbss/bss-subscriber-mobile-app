@@ -125,21 +125,53 @@ class AtomPayCheckout {
 ''';
   }
 
+  /// The web portal's top-up result pages, which the backend sends Atom's
+  /// result to — also after "Yes, cancel" — on the portal's own host (QA:
+  /// `rwbssqa.sritindia.com`, not the API's `rwbssqaapi…`), e.g.
+  /// `/app/finance/online-top-up/subscriber-top-up-failure?status=failed`.
+  /// Matched by path, as the portal host differs per environment; left to
+  /// load, the portal goes on to its own home page.
+  static bool _isPortalResultPage(Uri uri) {
+    final path = uri.path.toLowerCase();
+    return path.startsWith('/app/') &&
+        (path.contains('/online-top-up/subscriber-top-up-') ||
+            path.contains('/recharge/order-summary'));
+  }
+
+  /// True for a page on our own hosts (the return URL's or the API's).
+  static bool isOwnPage(String url, Uri? returnUri) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty) return false;
+    return {
+      if (returnUri != null) returnUri.host,
+      Uri.tryParse(ApiUrls.baseURL)?.host,
+    }.contains(uri.host);
+  }
+
+  /// A page on our own hosts, other than the return URL itself, that
+  /// [statusFromUrl] can't read: where the backend sends a cancelled
+  /// payment (the web portal's home page). Only checked once Atom's own
+  /// page has loaded, so the starting page doesn't count.
+  static bool isUnknownOwnPage(String url, Uri? returnUri) {
+    if (!isOwnPage(url, returnUri)) return false;
+    if (returnUri != null && Uri.tryParse(url)?.path == returnUri.path) {
+      return false;
+    }
+    return statusFromUrl(url, returnUri) == null;
+  }
+
   /// Result for the page the backend redirects to after Atom posts to
   /// `returnUrl`, e.g.
   /// `/app/subscribers/portal/recharge/order-summary?status=success&orderId=…`.
   ///
-  /// Only URLs on our own hosts (the return URL's or the API's) are matched,
-  /// so Atom's pages never end the payment early. Pending counts as success:
-  /// the caller then polls the order status, which settles it.
+  /// Only URLs on our own hosts (the return URL's or the API's), or the web
+  /// portal's result pages ([_isPortalResultPage]), are matched, so Atom's
+  /// pages never end the payment early. Pending counts as success: the
+  /// caller then polls the order status, which settles it.
   static RechargeStatus? statusFromUrl(String url, Uri? returnUri) {
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) return null;
-    final ownHosts = {
-      if (returnUri != null) returnUri.host,
-      Uri.tryParse(ApiUrls.baseURL)?.host,
-    };
-    if (!ownHosts.contains(uri.host)) return null;
+    if (!isOwnPage(url, returnUri) && !_isPortalResultPage(uri)) return null;
     // The return URL itself (Atom's form post) isn't a result page.
     if (returnUri != null && uri.path == returnUri.path) return null;
 

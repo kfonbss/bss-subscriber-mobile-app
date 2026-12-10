@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/constant/mis_constant.dart';
@@ -149,12 +150,14 @@ class AboutAppPage extends StatelessWidget {
                       FutureBuilder<PackageInfo>(
                         future: PackageInfo.fromPlatform(),
                         builder: (context, snapshot) {
-                          // Version and build number, e.g. v1.1.0 (2), so
-                          // testers can tell builds apart.
+                          // Version and build number, e.g. v1.1.0 (3), so
+                          // testers can tell builds apart; "– UAT" while
+                          // the app uses a UAT / QA server.
                           final info = snapshot.data;
                           final version = info == null
                               ? ''
-                              : 'v${info.version} (${info.buildNumber})';
+                              : 'v${info.version} (${info.buildNumber})'
+                                  '${ApiUrls.isUat ? ' – UAT' : ''}';
                           return _buildInfoItem(
                             title: l10n.appVersion,
                             value: version,

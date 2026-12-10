@@ -173,13 +173,13 @@ abstract class BssSubLocalizations {
   /// No description provided for @enterUsername.
   ///
   /// In en, this message translates to:
-  /// **'Enter Username'**
+  /// **'Enter Your Username'**
   String get enterUsername;
 
   /// No description provided for @enterPassword.
   ///
   /// In en, this message translates to:
-  /// **'Enter Password'**
+  /// **'Enter Your Password'**
   String get enterPassword;
 
   /// No description provided for @forgotPassword.
@@ -193,6 +193,24 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'Sign In'**
   String get signIn;
+
+  /// No description provided for @signInWithOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with OTP'**
+  String get signInWithOtp;
+
+  /// No description provided for @signInWithOtpDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your registered mobile number to receive an OTP'**
+  String get signInWithOtpDescription;
+
+  /// No description provided for @sendOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send OTP'**
+  String get sendOtp;
 
   /// No description provided for @selectSubjectKey.
   ///
@@ -1321,6 +1339,30 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'Security Settings'**
   String get securitySettings;
+
+  /// No description provided for @changeYourPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Your Password'**
+  String get changeYourPassword;
+
+  /// No description provided for @otpVerifiedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'OTP verified successfully'**
+  String get otpVerifiedSuccessfully;
+
+  /// No description provided for @verifyOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify OTP'**
+  String get verifyOtp;
+
+  /// No description provided for @mandatoryPasswordChangeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'For your security, please change your password before continuing.'**
+  String get mandatoryPasswordChangeDescription;
 
   /// No description provided for @changeAppPortalPassword.
   ///
@@ -3455,7 +3497,7 @@ abstract class BssSubLocalizations {
   /// No description provided for @selectedCircle.
   ///
   /// In en, this message translates to:
-  /// **'SELECTED CIRCLE'**
+  /// **'Selected Circle'**
   String get selectedCircle;
 
   /// No description provided for @accountVerified.
@@ -3529,6 +3571,12 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'Search state'**
   String get searchState;
+
+  /// No description provided for @searchStateOrCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search state or circle'**
+  String get searchStateOrCircle;
 
   /// No description provided for @noStatesFound.
   ///

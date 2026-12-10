@@ -8,9 +8,10 @@ import 'package:kfon_subscriber/core/constant/app_styles.dart';
 import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/core/util/railwire_new_api.dart';
 import 'package:kfon_subscriber/core/validator/validators.dart'; 
-import 'package:kfon_subscriber/features/auth/presentation/components/circle_picker_sheet.dart';
+import 'package:kfon_subscriber/features/auth/domain/entity/tenant_entity.dart';
+import 'package:kfon_subscriber/features/auth/presentation/components/circle_dropdown.dart';
+import 'package:kfon_subscriber/features/auth/presentation/pages/otp_login_page.dart';
 import 'package:kfon_subscriber/features/auth/presentation/components/remember_me.dart';
-import 'package:kfon_subscriber/features/auth/presentation/components/selected_tenant_card.dart';
 import 'package:kfon_subscriber/shared/widgets/login_background.dart';
 import 'package:kfon_subscriber/shared/widgets/shimmer/shimmer_box.dart';
 import 'package:flutter/material.dart';
@@ -69,15 +70,21 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  /// RailWire chooses its circle here (no circle screen at launch); it's
-  /// saved and applied as soon as it's picked, so Forgot password and the
-  /// login itself use the right API.
-  Future<void> _chooseCircle() async {
-    final tenant = await showCirclePickerSheet(context);
-    if (tenant == null || !mounted) return;
+  /// RailWire chooses its circle here (no circle screen at launch); the
+  /// dropdown saves and applies it as soon as it's picked, so Forgot password
+  /// and the login itself use the right API.
+  void _onCircleChanged(TenantEntity _) {
     context.read<AuthBloc>().add(LoadSelectedTenant());
     // Lakshadweep has its own primary colour.
     setState(() {});
+  }
+
+  /// Sign in with OTP (mobile number -> OTP), as in the old RailWire app.
+  void _signInWithOtp() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const OtpLoginPage()),
+    );
   }
 
   void _doLogin() {
@@ -181,9 +188,9 @@ class _LoginPageState extends State<LoginPage> {
                                     if (state is LoadSelectedTenantSuccess) {
                                       tenantName = state.tenantName;
                                       tenantId = state.tenantId;
-                                      return SelectedTenantCard(
+                                      return CircleDropdown(
                                         circleName: tenantName,
-                                        onEdit: _chooseCircle,
+                                        onChanged: _onCircleChanged,
                                       );
                                     }
                                     return ShimmerBox(
@@ -306,6 +313,27 @@ class _LoginPageState extends State<LoginPage> {
                                 },
                               ),
                             ),
+                            // RailWire PHP circles only, as in the old
+                            // RailWire app: Lakshadweep (Java API) and KFON
+                            // have no OTP-only login.
+                            if (ApiUrls.isRailwire)
+                              Padding(
+                                padding: EdgeInsets.only(top: 16.h),
+                                child: CommonTextButton(
+                                  label: context.bssSubL10n.signInWithOtp,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 16.w,
+                                    vertical: 8.h,
+                                  ),
+                                  onPressed: _signInWithOtp,
+                                  textStyle: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                    fontFamily: 'GeneralSans',
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),

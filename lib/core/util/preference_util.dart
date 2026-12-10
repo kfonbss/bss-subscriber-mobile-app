@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
 
 class PreferenceUtils {
   static const _storage = FlutterSecureStorage();
@@ -20,6 +23,8 @@ class PreferenceUtils {
   static const _keyRailwireTokenExpiryAt = 'railwireTokenExpiryAt';
   static const _keyRailwireUser = 'railwireUser';
   static const _keyTenantAppUrl = 'tenantAppUrl';
+  static const _keyPasswordChangeRequired = 'passwordChangeRequired';
+  static const _keyPasswordChangeUsername = 'passwordChangeUsername';
 
   static Future<void> saveLoginCredentials(
     String userName,
@@ -36,6 +41,24 @@ class PreferenceUtils {
       _storage.delete(key: _keyUsername),
       _storage.delete(key: _keyPassword),
     ]);
+  }
+
+  /// iOS keeps the Keychain (secure storage) when the app is uninstalled, so
+  /// a reinstall would pick up the old login and a pending first-login
+  /// password change. The marker file lives in Application Support, which
+  /// iOS does delete on uninstall: no marker means a fresh install, so the
+  /// secure storage is wiped. Call before anything reads it.
+  static Future<void> clearIfFreshInstall() async {
+    if (!Platform.isIOS) return;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final marker = File('${dir.path}/.installed');
+      if (await marker.exists()) return;
+      await _storage.deleteAll();
+      await marker.create(recursive: true);
+    } catch (_) {
+      // Never block launch on this.
+    }
   }
 
   static Future<String?> getUsername() async =>
@@ -195,6 +218,33 @@ class PreferenceUtils {
   static Future<void> setRatingTracking(String json) async =>
       await _storage.write(key: _keyRatingTracking, value: json);
 
+  /// Set after a first login / expired password: the user must change the
+  /// password before reaching the app, even after a restart. Removed by
+  /// [clearAll].
+  /// [username] is who the confirmation OTP is sent to.
+  static Future<void> setPasswordChangeRequired(
+    bool required, {
+    String? username,
+  }) async {
+    if (!required) {
+      await Future.wait([
+        _storage.delete(key: _keyPasswordChangeRequired),
+        _storage.delete(key: _keyPasswordChangeUsername),
+      ]);
+      return;
+    }
+    await Future.wait([
+      _storage.write(key: _keyPasswordChangeRequired, value: 'true'),
+      _storage.write(key: _keyPasswordChangeUsername, value: username ?? ''),
+    ]);
+  }
+
+  static Future<String> getPasswordChangeUsername() async =>
+      await _storage.read(key: _keyPasswordChangeUsername) ?? '';
+
+  static Future<bool> isPasswordChangeRequired() async =>
+      await _storage.read(key: _keyPasswordChangeRequired) == 'true';
+
   static Future<void> clearAll(bool clearLogin) async {
     await Future.wait([
       _storage.delete(key: _keyAccessToken),
@@ -203,6 +253,8 @@ class PreferenceUtils {
       _storage.delete(key: _keyUserId),
       _storage.delete(key: _keyMobileNumber),
       _storage.delete(key: _keyRailwireUser),
+      _storage.delete(key: _keyPasswordChangeRequired),
+      _storage.delete(key: _keyPasswordChangeUsername),
       if (clearLogin) ...[
         _storage.delete(key: _keyUsername),
         _storage.delete(key: _keyPassword),

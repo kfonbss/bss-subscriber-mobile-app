@@ -56,16 +56,26 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
   }
 
   @override
-  String get enterUsername => 'उपयोगकर्ता नाम दर्ज करें';
+  String get enterUsername => 'अपना उपयोगकर्ता नाम दर्ज करें';
 
   @override
-  String get enterPassword => 'पासवर्ड दर्ज करें';
+  String get enterPassword => 'अपना पासवर्ड दर्ज करें';
 
   @override
   String get forgotPassword => 'पासवर्ड भूल गए?';
 
   @override
   String get signIn => 'साइन इन करें';
+
+  @override
+  String get signInWithOtp => 'OTP से साइन इन करें';
+
+  @override
+  String get signInWithOtpDescription =>
+      'OTP पाने के लिए अपना पंजीकृत मोबाइल नंबर दर्ज करें';
+
+  @override
+  String get sendOtp => 'OTP भेजें';
 
   @override
   String get selectSubjectKey => 'विषय चुनें';
@@ -697,6 +707,19 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String get securitySettings => 'सुरक्षा सेटिंग्स';
+
+  @override
+  String get changeYourPassword => 'अपना पासवर्ड बदलें';
+
+  @override
+  String get otpVerifiedSuccessfully => 'OTP सफलतापूर्वक सत्यापित हुआ';
+
+  @override
+  String get verifyOtp => 'OTP सत्यापित करें';
+
+  @override
+  String get mandatoryPasswordChangeDescription =>
+      'आपकी सुरक्षा के लिए, आगे बढ़ने से पहले कृपया अपना पासवर्ड बदलें।';
 
   @override
   String changeAppPortalPassword(String appName) {
@@ -1894,6 +1917,9 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String get searchState => 'राज्य खोजें';
+
+  @override
+  String get searchStateOrCircle => 'राज्य या सर्किल खोजें';
 
   @override
   String get noStatesFound => 'कोई राज्य नहीं मिला';

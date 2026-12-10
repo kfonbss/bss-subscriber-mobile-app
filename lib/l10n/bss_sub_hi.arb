@@ -57,10 +57,13 @@
   "internetWorksForYou": "इंटरनेट जो आपके लिए काम करे",
   "enjoyHighSpeed": "हर घर और व्यवसाय के लिए डिज़ाइन किए गए उच्च गति, सुरक्षित और लागत प्रभावी इंटरनेट का आनंद लें।",
   "welcomeText": "{name} में आपका स्वागत है",
-  "enterUsername": "उपयोगकर्ता नाम दर्ज करें",
-  "enterPassword": "पासवर्ड दर्ज करें",
+  "enterUsername": "अपना उपयोगकर्ता नाम दर्ज करें",
+  "enterPassword": "अपना पासवर्ड दर्ज करें",
   "forgotPassword": "पासवर्ड भूल गए?",
   "signIn": "साइन इन करें",
+  "signInWithOtp": "OTP से साइन इन करें",
+  "signInWithOtpDescription": "OTP पाने के लिए अपना पंजीकृत मोबाइल नंबर दर्ज करें",
+  "sendOtp": "OTP भेजें",
   "selectSubjectKey": "विषय चुनें",
   "resolvedIn": "{time} में समाधान किया गया",
   "@resolvedIn": {
@@ -376,6 +379,10 @@
     }
   },
   "securitySettings": "सुरक्षा सेटिंग्स",
+  "changeYourPassword": "अपना पासवर्ड बदलें",
+  "otpVerifiedSuccessfully": "OTP सफलतापूर्वक सत्यापित हुआ",
+  "verifyOtp": "OTP सत्यापित करें",
+  "mandatoryPasswordChangeDescription": "आपकी सुरक्षा के लिए, आगे बढ़ने से पहले कृपया अपना पासवर्ड बदलें।",
   "changeAppPortalPassword": "Change {appName} Portal Password",
   "@changeAppPortalPassword": {
     "placeholders": {
@@ -886,6 +893,7 @@
   "chooseYourCircle": "अपना सर्किल चुनें",
   "selectStateToContinue": "लॉगिन जारी रखने के लिए राज्य चुनें",
   "searchState": "राज्य खोजें",
+  "searchStateOrCircle": "राज्य या सर्किल खोजें",
   "noStatesFound": "कोई राज्य नहीं मिला",
   "continueText": "जारी रखें",
   "failedToLoadTapToRetry": "लोड करने में विफल। पुनः प्रयास करें",

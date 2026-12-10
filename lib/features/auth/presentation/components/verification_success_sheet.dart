@@ -75,7 +75,13 @@ class VerificationSuccessSheet extends StatelessWidget {
               ),
               onClicked: () {
                 Navigator.of(context).pop(); // Close bottom sheet
-                Navigator.pushReplacementNamed(context, AppRoutes.mainPage);
+                // Clear the whole stack: Sign in with OTP leaves the login
+                // and mobile number pages under the OTP page.
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppRoutes.mainPage,
+                  (route) => false,
+                );
               },
             ),
           ),

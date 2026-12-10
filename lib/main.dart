@@ -31,6 +31,8 @@ import 'package:kfon_subscriber/features/pages/intro_screen_page.dart';
 import 'package:kfon_subscriber/features/pages/main_page.dart';
 import 'package:kfon_subscriber/features/profile/domain/repository/profile_repository.dart';
 import 'package:kfon_subscriber/features/profile/presentation/account_information/pages/account_information_page.dart';
+import 'package:kfon_subscriber/features/profile/presentation/pages/change_password_page.dart';
+import 'package:kfon_subscriber/features/profile/presentation/pages/security_settings_page.dart';
 import 'package:kfon_subscriber/features/profile/presentation/pages/settings_page.dart';
 import 'package:kfon_subscriber/features/profile/presentation/profile/bloc/profile_bloc.dart';
 import 'package:kfon_subscriber/features/tranasactions/presentation/pages/transaction_history_page.dart';
@@ -44,9 +46,7 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FlutterNativeSplash.preserve(
     widgetsBinding: WidgetsFlutterBinding.ensureInitialized(),
   );
@@ -55,6 +55,8 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
   );
+  // Before anything reads secure storage (iOS keeps it across reinstalls).
+  await PreferenceUtils.clearIfFreshInstall();
   final showIntro = await PreferenceUtils.showIntroScreen();
   final tenantId = await PreferenceUtils.getTenantId() ?? '';
   // Before the service locator: the circle decides PHP or Java APIs.
@@ -148,6 +150,11 @@ class _MyAppState extends State<MyApp> {
             );
           },
           AppRoutes.newPassword: (context) => const NewPasswordPage(),
+          AppRoutes.mandatoryChangePassword:
+              (context) => const ChangePasswordPage(
+                type: PasswordChangeEnum.bss,
+                isMandatory: true,
+              ),
           AppRoutes.mainPage: (context) => MainPage(),
           AppRoutes.forgotPassword: (context) => ForgotPasswordPage(),
           AppRoutes.accountInformationPage:
@@ -180,6 +187,12 @@ class _MyAppState extends State<MyApp> {
             // circle on the login screen.
             if (state is Authenticated) {
               return MainPage();
+            } else if (state is PasswordChangeRequired && state.onLaunch) {
+              // Restart with a pending first-login password change.
+              return const ChangePasswordPage(
+                type: PasswordChangeEnum.bss,
+                isMandatory: true,
+              );
             } else if (widget.showIntro) {
               return IntroScreenPage();
             } else {
