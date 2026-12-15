@@ -12,7 +12,6 @@ import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/shared/widgets/common_app_bar.dart';
 import 'package:kfon_subscriber/shared/widgets/common_bottom_sheet.dart';
 import 'package:kfon_subscriber/shared/widgets/secondary_button.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 class AboutAppPage extends StatelessWidget {
   AboutAppPage({super.key});
@@ -147,23 +146,14 @@ class AboutAppPage extends StatelessWidget {
                   _buildSection(
                     title: l10n.appInformation,
                     children: [
-                      FutureBuilder<PackageInfo>(
-                        future: PackageInfo.fromPlatform(),
-                        builder: (context, snapshot) {
-                          // Version and build number, e.g. v1.1.0 (3), so
-                          // testers can tell builds apart; "– UAT" while
-                          // the app uses a UAT / QA server.
-                          final info = snapshot.data;
-                          final version = info == null
-                              ? ''
-                              : 'v${info.version} (${info.buildNumber})'
-                                  '${ApiUrls.isUat ? ' – UAT' : ''}';
-                          return _buildInfoItem(
-                            title: l10n.appVersion,
-                            value: version,
-                            isTappable: false,
-                          );
-                        },
+                      // Version and build number, e.g. v1.1.1 (4), so
+                      // testers can tell builds apart; "– UAT" while the
+                      // app uses a UAT / QA server.
+                      _buildInfoItem(
+                        title: l10n.appVersion,
+                        value: '${MisConstant.kDisplayVersion}'
+                            '${ApiUrls.isUat ? ' – UAT' : ''}',
+                        isTappable: false,
                       ),
                       _buildInfoItem(
                         title: l10n.copyright,

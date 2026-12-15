@@ -1,4 +1,7 @@
 class MisConstant {
+  /// Version shown on About App and App update, e.g. v1.1.1 (4). Set by hand,
+  /// not read from pubspec.yaml, so it can differ from the installed build.
+  static const kDisplayVersion = 'v1.1.0 (6)';
   static const kDownloadDirectoryPath = "/storage/emulated/0/Download";
   static const kRailWireTalkAgent = '+919633200178';
   static const kKfonTalkAgent = '+918129987801';

@@ -425,11 +425,18 @@ class _SeasonalPlanViewState extends State<_SeasonalPlanView> {
                         errorMessage:
                             state.errorMessage ?? l10n.somethingWentWrong,
                         onRetry: () {
+                          // If the tabs never loaded, reload them first;
+                          // they trigger the package load themselves.
                           context.read<SeasonalPlanBloc>().add(
-                            LoadSeasonalPackages(
-                              subscriberId: widget.subscriberUuid,
-                              currentPackageId: widget.currentPackageId,
-                            ),
+                            state.packageTab == null
+                                ? LoadPackageTab(
+                                  subscriberId: widget.subscriberUuid,
+                                  currentPackageId: widget.currentPackageId,
+                                )
+                                : LoadSeasonalPackages(
+                                  subscriberId: widget.subscriberUuid,
+                                  currentPackageId: widget.currentPackageId,
+                                ),
                           );
                         },
                       );

@@ -7,7 +7,7 @@ import 'package:kfon_subscriber/core/routes/app_routes.dart';
 import 'package:kfon_subscriber/core/constant/app_styles.dart';
 import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/core/util/railwire_new_api.dart';
-import 'package:kfon_subscriber/core/validator/validators.dart'; 
+import 'package:kfon_subscriber/core/validator/validators.dart';
 import 'package:kfon_subscriber/features/auth/domain/entity/tenant_entity.dart';
 import 'package:kfon_subscriber/features/auth/presentation/components/circle_dropdown.dart';
 import 'package:kfon_subscriber/features/auth/presentation/pages/otp_login_page.dart';
@@ -46,6 +46,10 @@ class _LoginPageState extends State<LoginPage> {
   String tenantId = '';
   bool rememberMe = false;
 
+  /// What was typed for each circle (by code) while on this screen, so
+  /// switching back to a circle brings its username and password back.
+  final _credentialsByCircle = <String, ({String username, String password})>{};
+
   @override
   void initState() {
     super.initState();
@@ -66,14 +70,28 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() {
     _usernameTextFieldController.dispose();
-    _passwordTextFieldController.dispose();
+    _passwordTextFieldController.dispose(); 
     super.dispose();
   }
 
   /// RailWire chooses its circle here (no circle screen at launch); the
   /// dropdown saves and applies it as soon as it's picked, so Forgot password
   /// and the login itself use the right API.
-  void _onCircleChanged(TenantEntity _) {
+  void _onCircleChanged(TenantEntity tenant) {
+    // A different circle: credentials typed for the old one must not be
+    // reused, so keep them aside (tenantId still holds the old circle here)
+    // and show what was typed for the new one, if anything. reset() first,
+    // as it restores each field's last-built text.
+    if (tenant.code != tenantId) {
+      _credentialsByCircle[tenantId] = (
+        username: _usernameTextFieldController.text,
+        password: _passwordTextFieldController.text,
+      );
+      final saved = _credentialsByCircle[tenant.code];
+      _formKey.currentState?.reset();
+      _usernameTextFieldController.text = saved?.username ?? '';
+      _passwordTextFieldController.text = saved?.password ?? '';
+    }
     context.read<AuthBloc>().add(LoadSelectedTenant());
     // Lakshadweep has its own primary colour.
     setState(() {});
@@ -276,14 +294,23 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                   CommonTextButton(
                                     label: context.bssSubL10n.forgotPassword,
-                                    onPressed: () {
+                                    onPressed: () async {
                                       if (RailwireNewApi.blocked(context)) {
                                         return;
                                       }
-                                      Navigator.pushNamed(
+                                      await Navigator.pushNamed(
                                         context,
                                         AppRoutes.forgotPassword,
                                       );
+                                      // Back from Forgot password: make the
+                                      // subscriber enter the details again.
+                                      // reset() first: it restores each
+                                      // field's last-built text, so clearing
+                                      // after it is what leaves them empty.
+                                      if (!mounted) return;
+                                      _formKey.currentState?.reset();
+                                      _usernameTextFieldController.clear();
+                                      _passwordTextFieldController.clear();
                                     },
                                     textStyle: TextStyle(
                                       fontSize: 14.0.sp,

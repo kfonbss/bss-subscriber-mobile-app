@@ -822,6 +822,9 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
   String get subscription => 'सदस्यता';
 
   @override
+  String get accountStatus => 'खाता स्थिति';
+
+  @override
   String get onlineStatus => 'ऑनलाइन स्थिति';
 
   @override
@@ -2127,6 +2130,9 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
   String get speedCaps => 'गति';
 
   @override
+  String get dataCaps => 'डेटा';
+
+  @override
   String get packageFee => 'पैकेज शुल्क';
 
   @override
@@ -2815,7 +2821,7 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String gbUsedOfTotal(String total) {
-    return '/ $total उपयोग किया';
+    return '$total में से उपयोग किया';
   }
 
   @override

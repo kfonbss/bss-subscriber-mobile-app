@@ -55,6 +55,28 @@ class _ProfilePageState extends State<ProfilePage> {
     letterSpacing: 0,
     color: AppColor.kProfileActiveGreen,
   );
+  static final _inactiveStatusStyle = _statusStyle.copyWith(
+    color: AppColor.kCrimsonRed,
+  );
+
+  /// Green for "Active", red for anything else (Inactive, Suspended, …).
+  static TextStyle _statusStyleFor(String status) =>
+      status.trim().toLowerCase() == 'active'
+          ? _statusStyle
+          : _inactiveStatusStyle;
+
+  /// "Sriharsha Mishra REHS" → "SM": first letters of the first two words.
+  static String _initials(String name) {
+    final words = name.trim().split(RegExp(r'\s+'));
+    final initials =
+        words
+            .where((w) => w.isNotEmpty)
+            .take(2)
+            .map((w) => w[0].toUpperCase())
+            .join();
+    return initials.isEmpty ? '?' : initials;
+  }
+
   // BorderRadius.all(Radius.circular(21)) is const; .circular(21) is not.
   static const _statusBadgeDecoration = BoxDecoration(
     color: Colors.white,
@@ -150,7 +172,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           radius: 34,
                           backgroundColor: Colors.white,
                           child: Text(
-                            name.isNotEmpty ? name[0].toUpperCase() : '?',
+                            state is ProfileLoaded ? _initials(name) : '?',
                             style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
@@ -177,7 +199,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   decoration: _statusBadgeDecoration,
                                   child: Text(
                                     _capitalCase(status),
-                                    style: _statusStyle,
+                                    style: _statusStyleFor(status),
                                   ),
                                 ),
                             ],

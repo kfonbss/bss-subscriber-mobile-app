@@ -1556,6 +1556,12 @@ abstract class BssSubLocalizations {
   /// **'Subscription'**
   String get subscription;
 
+  /// No description provided for @accountStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Status'**
+  String get accountStatus;
+
   /// No description provided for @onlineStatus.
   ///
   /// In en, this message translates to:
@@ -3938,6 +3944,12 @@ abstract class BssSubLocalizations {
   /// **'SPEED'**
   String get speedCaps;
 
+  /// No description provided for @dataCaps.
+  ///
+  /// In en, this message translates to:
+  /// **'DATA'**
+  String get dataCaps;
+
   /// No description provided for @packageFee.
   ///
   /// In en, this message translates to:
@@ -5183,13 +5195,13 @@ abstract class BssSubLocalizations {
   /// No description provided for @gbUsedOfTotal.
   ///
   /// In en, this message translates to:
-  /// **'/ {total} used'**
+  /// **'used of {total}'**
   String gbUsedOfTotal(String total);
 
   /// No description provided for @gbLeft.
   ///
   /// In en, this message translates to:
-  /// **'{value} left'**
+  /// **'{value} remaining'**
   String gbLeft(String value);
 
   /// No description provided for @planLabel.

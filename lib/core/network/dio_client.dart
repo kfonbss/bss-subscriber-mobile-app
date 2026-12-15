@@ -12,7 +12,7 @@ class DioClient {
   late final Dio _dio;
 
   static Duration get _timeout =>
-      ApiUrls.isRailwire ? RailwireAuth.timeout : const Duration(seconds: 10);
+      ApiUrls.isRailwire ? RailwireAuth.timeout : const Duration(seconds: 30);
 
   DioClient()
     : _dio = Dio(

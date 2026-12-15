@@ -44,8 +44,8 @@ class TenantRepositoryImpl implements TenantRepository {
         BaseOptions(
           baseUrl: dotenv.env['BASE_URL'] ?? '',
           responseType: ResponseType.json,
-          sendTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
+          sendTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 30),
         ),
       ).get(url);
       return APIResponse.fromJson(response.data);

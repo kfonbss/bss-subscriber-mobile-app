@@ -47,7 +47,21 @@ extension PackageEntityX on PackageEntity {
     );
   }
 
-  /// Extracts the number from strings like "100 GB" or "Unlimited".
-  static double _parseVolume(String data) =>
-      double.tryParse(RegExp(r'[\d.]+').firstMatch(data)?.group(0) ?? '') ?? 0;
+  /// The volume in GB from strings like "100 GB", "3.5 TB" or "512 MB";
+  /// 0 for "Unlimited" or no number. A missing unit is taken as GB.
+  ///
+  /// 1 TB = 1000 GB, as the plans are sold (3.5 TB → 3500 GB); 1 GB = 1024 MB,
+  /// as in formatDataVolume.
+  static double _parseVolume(String data) {
+    final match = RegExp(
+      r'([\d.]+)\s*(TB|GB|MB)?',
+      caseSensitive: false,
+    ).firstMatch(data);
+    final value = double.tryParse(match?.group(1) ?? '') ?? 0;
+    return switch (match?.group(2)?.toUpperCase()) {
+      'TB' => value * 1000,
+      'MB' => value / 1024,
+      _ => value,
+    };
+  }
 }

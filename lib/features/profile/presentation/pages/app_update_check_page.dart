@@ -12,7 +12,7 @@ import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/shared/widgets/common_app_bar.dart';
 import 'package:kfon_subscriber/shared/widgets/primary_button.dart';
 import 'package:kfon_subscriber/core/constant/app_assets.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'package:kfon_subscriber/core/constant/mis_constant.dart';
 
 class AppUpdateCheckPage extends StatefulWidget {
   const AppUpdateCheckPage({super.key});
@@ -29,7 +29,6 @@ class _AppUpdateCheckPageState extends State<AppUpdateCheckPage> {
   final DialogUtil _dialogUtil = DialogUtil();
 
   /// Read once; a FutureBuilder future must not be recreated on every build.
-  late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
   /// Play in-app updates exist only on Android (the plugin throws elsewhere).
   bool get _isSupported => !kIsWeb && Platform.isAndroid;
@@ -266,20 +265,10 @@ class _AppUpdateCheckPageState extends State<AppUpdateCheckPage> {
                     ),
                   ),
                   SizedBox(height: 16.h),
-                  FutureBuilder<PackageInfo>(
-                    future: _packageInfo,
-                    builder: (context, snapshot) {
-                      // No made-up "v1.0.0" while the real version loads.
-                      // With the build number, e.g. v1.1.0 (2), as About App.
-                      final info = snapshot.data;
-                      final version = info == null
-                          ? ''
-                          : 'v${info.version} (${info.buildNumber})';
-                      return _buildInfoCard(
-                        title: l10n.appVersion,
-                        subtitle: l10n.version(version),
-                      );
-                    },
+                  // With the build number, e.g. v1.1.1 (4), as About App.
+                  _buildInfoCard(
+                    title: l10n.appVersion,
+                    subtitle: l10n.version(MisConstant.kDisplayVersion),
                   ),
 
                   SizedBox(height: 5.h),

@@ -78,17 +78,18 @@ class _AccountInformationView extends StatelessWidget {
                 account.subscriptionName.isNotEmpty
                     ? account.subscriptionName
                     : '-',
-            l10n.status: Row(
+            l10n.accountStatus: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 3,
               children: [
                 CircleAvatar(
-                  // Design: 10px #219653 dot.
+                  // Design: 10px dot, green when active, red otherwise.
                   radius: 5.w,
                   backgroundColor:
-                      account.subscriptionStatus.toLowerCase() == 'active'
+                      account.subscriptionStatus.trim().toLowerCase() ==
+                              'active'
                           ? AppColor.kProfileActiveGreen
-                          : AppColor.kMediumGrey,
+                          : AppColor.kCrimsonRed,
                 ),
                 Text(
                   account.subscriptionStatus.isNotEmpty

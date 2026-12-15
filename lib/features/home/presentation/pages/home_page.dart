@@ -55,6 +55,10 @@ import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 import 'package:kfon_subscriber/shared/widgets/secondary_button.dart';
 import 'package:kfon_subscriber/service_locator.dart';
 
+/// Temporarily hides the "Invite a friend" (Invite Now) banner on Home.
+/// Set to true to show it again.
+const bool _showReferBanner = false;
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -616,8 +620,9 @@ class _HomePageState extends State<HomePage> {
                                 },
                               ),
                               // RailWire doesn't show the Invite a friend
-                              // banner.
-                              if (!ApiUrls.isRailwire) ...[
+                              // banner. Temporarily hidden for all brands
+                              // too: flip _showReferBanner to bring it back.
+                              if (_showReferBanner && !ApiUrls.isRailwire) ...[
                                 SizedBox(height: 17.h),
                                 const _ReferBanner(),
                               ],

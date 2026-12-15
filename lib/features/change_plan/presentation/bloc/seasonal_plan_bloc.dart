@@ -57,17 +57,29 @@ class SeasonalPlanBloc extends Bloc<SeasonalPlanEvent, SeasonalPlanState> {
 
     result.fold(
       (failure) {
-        emit(state.copyWith(packageTab: null, errorMessage: failure.message));
+        // Stop the shimmer and show Retry (which reloads the tabs).
+        emit(
+          state.copyWith(
+            status: SeasonalPlanStatus.error,
+            packageTab: null,
+            errorMessage: failure.message,
+          ),
+        );
       },
       (tab) {
         final availableTabs = _getAvailableTabs(tab);
 
+        // Nothing eligible (e.g. an INACTIVE account): stop the shimmer and
+        // let the page show its "No packages available" empty state.
         if (availableTabs.isEmpty) {
           emit(
             state.copyWith(
+              status: SeasonalPlanStatus.success,
               packageTab: tab,
               selectedTab: null,
               selectedTargetKind: null,
+              packages: const [],
+              hasMore: false,
             ),
           );
 

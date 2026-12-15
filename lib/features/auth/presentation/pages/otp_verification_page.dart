@@ -265,7 +265,9 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                               textStyle: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                                color: AppColor.kTabActiveBackground,
+                                decoration: TextDecoration.underline,
+                                decorationColor: AppColor.kTabActiveBackground,
                                 fontFamily: 'GeneralSans',
                                 height: 1.65.h,
                                 letterSpacing: -0.14,

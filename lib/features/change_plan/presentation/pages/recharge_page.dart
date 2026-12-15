@@ -7,6 +7,7 @@ import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/core/error/failure.dart';
 import 'package:kfon_subscriber/core/painter/dashed_line_painter.dart';
+import 'package:kfon_subscriber/core/util/data_volume_format.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online_amount_source.dart';
@@ -789,6 +790,13 @@ class _RechargePageState extends State<RechargePage> {
     final category = discount?.category ?? widget.package.category ?? '';
     final validityDays = discount?.validity ?? widget.package.renewPeriod;
     final speed = discount?.speed ?? widget.package.fallbackSpeed;
+    // The discount API sends the unit already ("2 Mbps-Fallback"); add
+    // "Mbps" only to a bare number.
+    final speedLabel =
+        speed.toLowerCase().contains('mbps') ? speed : l10n.mbpsValue(speed);
+    // allocatedVolume is in GB; 0 means no cap, as on the Home package card.
+    final volumeGb = widget.package.allocatedVolume;
+    final data = volumeGb > 0 ? formatDataVolume(volumeGb) : l10n.unlimited;
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -943,32 +951,18 @@ class _RechargePageState extends State<RechargePage> {
                         ],
                       ),
                     ),
-                    const Spacer(),
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 3.h),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                    SizedBox(width: 12.w),
+                    // DATA and SPEED take the rest of the row, right-aligned.
+                    // Speed can be long ("2 Mbps-Fallback"): it wraps
+                    // instead of pushing the row off the card.
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          Text(
-                            l10n.speedCaps,
-                            style: _textStyle(
-                              10,
-                              FontWeight.w500,
-                              Colors.white.withValues(alpha: 0.80),
-                              height: 1.5,
-                            ),
-                          ),
-                          SizedBox(height: 5.h),
-                          Text(
-                            l10n.mbpsValue('$speed'),
-                            textAlign: TextAlign.right,
-                            style: _textStyle(
-                              12,
-                              FontWeight.w600,
-                              Colors.white,
-                              height: 1.33,
-                              letterSpacing: 0.3,
-                            ),
+                          _packageSpec(l10n.dataCaps, data),
+                          SizedBox(width: 16.w),
+                          Flexible(
+                            child: _packageSpec(l10n.speedCaps, speedLabel),
                           ),
                         ],
                       ),
@@ -976,6 +970,39 @@ class _RechargePageState extends State<RechargePage> {
                   ],
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A label over a value, right-aligned: the card's DATA and SPEED columns.
+  Widget _packageSpec(String label, String value) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 3.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            label,
+            style: _textStyle(
+              10,
+              FontWeight.w500,
+              Colors.white.withValues(alpha: 0.80),
+              height: 1.5,
+            ),
+          ),
+          SizedBox(height: 5.h),
+          Text(
+            value,
+            textAlign: TextAlign.right,
+            style: _textStyle(
+              12,
+              FontWeight.w600,
+              Colors.white,
+              height: 1.33,
+              letterSpacing: 0.3,
             ),
           ),
         ],
