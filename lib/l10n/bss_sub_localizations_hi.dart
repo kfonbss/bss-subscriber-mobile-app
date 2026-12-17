@@ -140,6 +140,10 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
       'पासवर्ड सफलतापूर्वक अपडेट किया गया';
 
   @override
+  String get passwordChangedLoginAgain =>
+      'पासवर्ड सफलतापूर्वक अपडेट किया गया। कृपया अपने नए पासवर्ड से लॉग इन करें।';
+
+  @override
   String get enterNewPassword => 'नया पासवर्ड दर्ज करें';
 
   @override
@@ -1255,6 +1259,9 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String get changePackage => 'पैकेज बदलें';
+
+  @override
+  String get updatePackage => 'पैकेज अपडेट करें';
 
   @override
   String get noPackagesAvailable => 'कोई पैकेज उपलब्ध नहीं है';

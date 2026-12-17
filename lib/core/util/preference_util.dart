@@ -36,6 +36,11 @@ class PreferenceUtils {
     ]);
   }
 
+  /// Forgets only the remembered password; the username stays, so the login
+  /// screen shows it with an empty password box.
+  static Future<void> clearSavedPassword() =>
+      _storage.delete(key: _keyPassword);
+
   static Future<void> clearLoginCredentials() async {
     await Future.wait([
       _storage.delete(key: _keyUsername),

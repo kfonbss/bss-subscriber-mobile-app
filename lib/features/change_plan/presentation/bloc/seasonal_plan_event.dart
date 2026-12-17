@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:equatable/equatable.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/package_entity.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
 
 enum PackageTabType { addon, standalone, changePackage, upgrade }
@@ -48,7 +49,8 @@ extension PackageTabTypeExtension on PackageTabType {
         return 'Standalone';
 
       case PackageTabType.changePackage:
-        return l10n.changePackage;
+        // RW_MOB_SUB_035: RailWire calls this "Update Package".
+        return ApiUrls.isRailwire ? l10n.updatePackage : l10n.changePackage;
 
       case PackageTabType.upgrade:
         return l10n.upgradePlan;

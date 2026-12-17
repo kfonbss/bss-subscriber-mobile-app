@@ -60,6 +60,7 @@
   "ticketIdCopied": "Ticket ID copied to clipboard",
   "getOtp": "Get OTP",
   "passwordUpdatedSuccessfully": "Password updated successfully",
+  "passwordChangedLoginAgain": "Password updated successfully. Please log in with your new password.",
   "enterNewPassword": "Enter New Password",
   "enterConfirmPassword": "Enter Confirm Password",
   "resetPassword": "Reset Password",
@@ -536,6 +537,7 @@
   "ottPlans": "OTT Plans",
   "searchPlan": "Search Plan",
   "changePackage": "Change Package",
+  "updatePackage": "Update Package",
   "noPackagesAvailable": "No packages available",
 
   "payNow": "Pay Now",

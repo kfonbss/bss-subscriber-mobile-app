@@ -164,16 +164,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               ? PopScope(
                 canPop: false,
                 child: BlocListener<AuthBloc, AuthState>(
-                  listenWhen: (_, state) => state is Authenticated,
-                  listener: (context, _) {
-                    Navigator.of(
-                      context,
-                      rootNavigator: true,
-                    ).pushNamedAndRemoveUntil(
-                      AppRoutes.mainPage,
-                      (route) => false,
-                    );
-                  },
+                  // RW_MOB_SUB_050: signed out after the change → login.
+                  listenWhen: (_, state) => state is Unauthenticated,
+                  listener: (context, _) => _goToLogin(context),
                   child: BlocListener<
                     FirstLoginPasswordCubit,
                     FirstLoginPasswordState
@@ -189,22 +182,16 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     );
   }
 
-  /// Mandatory change done: keep a remembered password in step with the new
-  /// one, then let [AuthBloc] clear the pending flag. Its `Authenticated`
-  /// state opens Home (see the listener in [build]).
+  /// Mandatory change done: let [AuthBloc] sign out. Its `Unauthenticated`
+  /// state opens login (see the listener in [build]).
   Future<void> _onMandatoryPasswordChanged(BssSubLocalizations l10n) async {
-    final savedPassword = await PreferenceUtils.getPassword();
-    final savedUsername = await PreferenceUtils.getUsername();
-    if (savedPassword != null && savedUsername != null) {
-      await PreferenceUtils.saveLoginCredentials(
-        savedUsername,
-        newPassTextEditingController.text,
-      );
-    }
+    // RW_MOB_SUB_050: the user must type the new password to log in again,
+    // so a remembered password is forgotten; the username stays filled in.
+    await PreferenceUtils.clearSavedPassword();
     if (!mounted) return;
     DialogUtil().showCustomSnackbar(
       context: context,
-      content: l10n.passwordUpdatedSuccessfullyTitle,
+      content: l10n.passwordChangedLoginAgain,
       isError: false,
     );
     context.read<AuthBloc>().add(const MandatoryPasswordChanged());

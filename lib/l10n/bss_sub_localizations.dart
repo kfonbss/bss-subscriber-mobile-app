@@ -326,6 +326,12 @@ abstract class BssSubLocalizations {
   /// **'Password updated successfully'**
   String get passwordUpdatedSuccessfully;
 
+  /// No description provided for @passwordChangedLoginAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated successfully. Please log in with your new password.'**
+  String get passwordChangedLoginAgain;
+
   /// No description provided for @enterNewPassword.
   ///
   /// In en, this message translates to:
@@ -2329,6 +2335,12 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'Change Package'**
   String get changePackage;
+
+  /// No description provided for @updatePackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Package'**
+  String get updatePackage;
 
   /// No description provided for @noPackagesAvailable.
   ///

@@ -251,8 +251,25 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     MandatoryPasswordChanged event,
     Emitter<AuthState> emit,
   ) async {
-    await PreferenceUtils.setPasswordChangeRequired(false);
-    emit(const Authenticated());
+    // RW_MOB_SUB_050: after the first-login password change, sign out so the
+    // user logs in again with the new password. A login saved with Remember
+    // Me stays (already updated to the new password by the page).
+    try {
+      // RailWire has no logout API. Revoking the KFON refresh token is best
+      // effort: the local session is cleared even if it fails.
+      final refreshToken =
+          ApiUrls.isRailwire ? null : await PreferenceUtils.getRefreshToken();
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await authRepository.logout(refreshToken);
+      }
+    } catch (_) {}
+    // Also clears the password-change-required flag.
+    await PreferenceUtils.clearAll(false);
+    _authEntity = null;
+    forgotPasswordUsername = null;
+    forgotPasswordToken = null;
+    otpRefId = null;
+    emit(const Unauthenticated());
   }
 
   Future<void> _onResendOTP(ResendOTP event, Emitter<AuthState> emit) async {

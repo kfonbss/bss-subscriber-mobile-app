@@ -554,7 +554,8 @@ class _SeasonalPlanViewState extends State<_SeasonalPlanView> {
               child: BlocBuilder<SeasonalPlanBloc, SeasonalPlanState>(
                 builder: (context, state) {
                   return PrimaryButton(
-                    label: l10n.changePackage,
+                    // RW_MOB_SUB_035: "Update Package" for every brand.
+                    label: l10n.updatePackage,
                     isLoading: false,
                     borderRadius: 12,
                     height: 52.h,

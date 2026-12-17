@@ -138,6 +138,10 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
   String get passwordUpdatedSuccessfully => 'Password updated successfully';
 
   @override
+  String get passwordChangedLoginAgain =>
+      'Password updated successfully. Please log in with your new password.';
+
+  @override
   String get enterNewPassword => 'Enter New Password';
 
   @override
@@ -1253,6 +1257,9 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String get changePackage => 'Change Package';
+
+  @override
+  String get updatePackage => 'Update Package';
 
   @override
   String get noPackagesAvailable => 'No packages available';
