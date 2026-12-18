@@ -1,5 +1,5 @@
 import 'package:dartz/dartz.dart';
-import 'package:flutter/foundation.dart';
+import 'package:kfon_subscriber/core/util/dev_log.dart';
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/error/failure.dart';
 import 'package:kfon_subscriber/core/network/api_response.dart';
@@ -228,9 +228,9 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
             ApiUrls.railwireAtomTransCheckURL,
             data: {...session.byUsername, 'ordernumber': orderNumber},
           );
-          debugPrint('💳 pending payment check: $json');
+          devLog('💳 pending payment check: $json');
         } catch (e) {
-          debugPrint('❌ pending payment check failed: $e');
+          devLog('❌ pending payment check failed: $e');
         }
       }
     }
@@ -274,7 +274,7 @@ class RailwireChangePlanRepositoryImp extends ChangePlanRepository {
       final orderId = options['order_id']?.toString().trim() ?? '';
       final amount = options['amount']?.toString().trim() ?? '';
       if (key.isEmpty || orderId.isEmpty || amount.isEmpty) {
-        debugPrint('❌ Razorpay options incomplete: $options');
+        devLog('❌ Razorpay options incomplete, got: ${options.keys}');
         return Left(ServerFailure(appL10n.unableToStartPayment));
       }
 

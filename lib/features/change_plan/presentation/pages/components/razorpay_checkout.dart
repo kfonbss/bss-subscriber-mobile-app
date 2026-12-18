@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:kfon_subscriber/core/util/dev_log.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/recharge_change_plan_redirect_entity.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_state.dart';
@@ -46,7 +46,7 @@ class RazorpayCheckout {
     final amount =
         int.tryParse(amountText) ?? double.tryParse(amountText)?.round();
     if (keyId.isEmpty || orderId.isEmpty || amount == null) {
-      debugPrint('❌ Razorpay checkout missing params: $params');
+      devLog('❌ Razorpay checkout missing params, got: ${params.keys}');
       return Future.value(const PaymentOutcome(RechargeStatus.paymentFailed));
     }
 
@@ -61,7 +61,7 @@ class RazorpayCheckout {
 
     razorpay
       ..on(Razorpay.EVENT_PAYMENT_SUCCESS, (PaymentSuccessResponse response) {
-        debugPrint(
+        devLog(
           '💳 Razorpay success: ${response.paymentId} '
           'order=${response.orderId}',
         );
@@ -77,12 +77,12 @@ class RazorpayCheckout {
         );
       })
       ..on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse response) {
-        debugPrint('💳 Razorpay error ${response.code}: ${response.message}');
+        devLog('💳 Razorpay error ${response.code}: ${response.message}');
         finish(PaymentOutcome(_errorStatus(response)));
       })
       ..on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse response) {
         // External wallets aren't configured for these orders.
-        debugPrint('💳 Razorpay external wallet: ${response.walletName}');
+        devLog('💳 Razorpay external wallet: ${response.walletName}');
         finish(const PaymentOutcome(RechargeStatus.paymentCancelled));
       });
 
@@ -106,7 +106,7 @@ class RazorpayCheckout {
   /// `metadata.payment_id`) is in `response.error`. A real attempt has a
   /// payment_id (or a failure reason) — that's a failure, not a cancel.
   static RechargeStatus _errorStatus(PaymentFailureResponse response) {
-    debugPrint('💳 Razorpay error body: ${response.error}');
+    devLog('💳 Razorpay error body: ${response.error}');
     if (response.code != Razorpay.PAYMENT_CANCELLED) {
       return RechargeStatus.paymentFailed;
     }

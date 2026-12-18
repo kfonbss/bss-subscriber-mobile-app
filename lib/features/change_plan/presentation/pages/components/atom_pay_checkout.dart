@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:kfon_subscriber/core/util/dev_log.dart';
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
 
 import 'package:kfon_subscriber/features/change_plan/domain/entity/recharge_change_plan_redirect_entity.dart';
@@ -57,7 +57,7 @@ class AtomPayCheckout {
         '${base.endsWith('/') ? base : '$base/'}'
         '${uri.path.replaceFirst(RegExp('^/'), '')}'
         '${uri.hasQuery ? '?${uri.query}' : ''}';
-    debugPrint('⚠️ Atom returnUrl host unreachable, using $rewritten');
+    devLog('⚠️ Atom returnUrl host unreachable, using $rewritten');
     return rewritten;
   }
 

@@ -1,5 +1,5 @@
 import 'package:dartz/dartz.dart';
-import 'package:flutter/foundation.dart';
+import 'package:kfon_subscriber/core/util/dev_log.dart';
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/error/failure.dart';
 import 'package:kfon_subscriber/core/network/api_response.dart';
@@ -127,10 +127,10 @@ class RailwireOnlineAmountSource {
         ApiUrls.railwireAtomTransCheckURL,
         data: {...session.byUsername, 'ordernumber': orderNumber},
       );
-      debugPrint('💳 payment check $orderNumber: $json');
+      devLog('💳 payment check $orderNumber: $json');
       return true;
     } catch (e) {
-      debugPrint('❌ payment check $orderNumber failed: $e');
+      devLog('❌ payment check $orderNumber failed: $e');
       return false;
     }
   }

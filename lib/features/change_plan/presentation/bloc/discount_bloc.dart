@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:kfon_subscriber/core/util/dev_log.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kfon_subscriber/core/util/preference_util.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/params/subscriber_discount_request_params.dart';
@@ -214,8 +214,8 @@ class DiscountBloc extends Bloc<DiscountEvent, DiscountState> {
           razorpayResponse: event.razorpayResponse,
         );
         callback.fold(
-          (failure) => debugPrint('❌ Razorpay callback failed: $failure'),
-          (_) => debugPrint('✅ Razorpay callback accepted'),
+          (failure) => devLog('❌ Razorpay callback failed: $failure'),
+          (_) => devLog('✅ Razorpay callback accepted'),
         );
       }
 
@@ -232,7 +232,7 @@ class DiscountBloc extends Bloc<DiscountEvent, DiscountState> {
         }, (entity) => entity);
         if (entity == null) return;
         final paymentStatus = entity.paymentStatus.toUpperCase();
-        debugPrint(
+        devLog(
           '💳 Recharge status ${event.orderId} (attempt $attempt): '
           '$paymentStatus',
         );

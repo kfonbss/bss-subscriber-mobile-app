@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
+import 'package:kfon_subscriber/core/util/dev_log.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/recharge_change_plan_redirect_entity.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_state.dart';
@@ -78,7 +79,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     } else if (FormRedirectCheckout.supports(redirect)) {
       _initializeFormCheckout();
     } else {
-      debugPrint('❌ Unsupported payment gateway: ${redirect.type}');
+      devLog('❌ Unsupported payment gateway: ${redirect.type}');
       WidgetsBinding.instance.addPostFrameCallback((_) => _showInitError());
     }
   }
@@ -118,46 +119,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     if (result != null) return result;
     if (_atomPageLoaded &&
         AtomPayCheckout.isUnknownOwnPage(url, _atomReturnUri)) {
-      debugPrint('💳 Atom ended on $url with no status: cancelled');
+      devLog('💳 Atom ended on $url with no status: cancelled');
       return RechargeStatus.paymentCancelled;
     }
     return null;
-  }
-
-  // 👇 print page HTML content after load
-  Future<void> _printPageContent() async {
-    try {
-      final title = await _controller.getTitle();
-      final url = await _controller.currentUrl();
-
-      debugPrint('═' * 60);
-      debugPrint('📥 PAGE RESPONSE');
-      debugPrint('   Title: $title');
-      debugPrint('   URL:   $url');
-
-      // get page HTML
-      final html = await _controller.runJavaScriptReturningResult(
-        'document.documentElement.outerHTML',
-      );
-      debugPrint('   HTML:');
-      _printChunked(html.toString());
-      debugPrint('═' * 60);
-    } catch (e) {
-      debugPrint('❌ Could not print page content: $e');
-    }
-  }
-
-  // 👇 chunked print to avoid Flutter log truncation
-  void _printChunked(String text) {
-    const chunkSize = 800;
-    for (int i = 0; i < text.length; i += chunkSize) {
-      debugPrint(
-        text.substring(
-          i,
-          i + chunkSize > text.length ? text.length : i + chunkSize,
-        ),
-      );
-    }
   }
 
   Future<void> _initializeAtomCheckout() async {
@@ -166,7 +131,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     _atomReturnUri = Uri.tryParse(returnUrl);
     final html = AtomPayCheckout.buildHtml(redirect, returnUrl: returnUrl);
     if (html == null) {
-      debugPrint('❌ Atom checkout missing params: ${redirect.params}');
+      devLog('❌ Atom checkout missing params, got: ${redirect.params.keys}');
       _showInitError();
       return;
     }
@@ -178,7 +143,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     await _controller.addJavaScriptChannel(
       AtomPayCheckout.resultChannel,
       onMessageReceived: (message) {
-        debugPrint('💳 Atom message: ${message.message}');
+        devLog('💳 Atom message: ${message.message}');
         if (message.message == 'loadError') {
           _showInitError();
         } else {
@@ -190,19 +155,16 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     await _controller.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (String url) {
-          debugPrint('🌐 Page Started: $url'); // 👈 print request url
+          devLog('🌐 Page Started: $url');
           if (mounted) setState(() => _isLoading = true);
           _checkForPaymentResult(url);
         },
         onPageFinished: (String url) {
-          debugPrint('✅ Page Finished: $url'); // 👈 print response url
+          devLog('✅ Page Finished: $url');
           if (mounted) setState(() => _isLoading = false);
-          _printPageContent(); // 👈 print page content
         },
         onNavigationRequest: (NavigationRequest request) {
-          debugPrint(
-            '🔀 Navigation Request: ${request.url}',
-          ); // 👈 print navigation
+          devLog('🔀 Navigation Request: ${request.url}');
           // UPI / app links (upi://, intent://, tez://, phonepe://…) can't
           // load in a WebView — hand them to the installed app.
           final uri = Uri.tryParse(request.url);
@@ -220,12 +182,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
           return NavigationDecision.navigate;
         },
         onWebResourceError: (WebResourceError error) {
-          // 👇 print errors
-          debugPrint('❌ WebView Error:');
-          debugPrint('   URL:         ${error.url}');
-          debugPrint('   Code:        ${error.errorCode}');
-          debugPrint('   Description: ${error.description}');
-          debugPrint('   Type:        ${error.errorType}');
+          devLog(
+            '❌ WebView error ${error.errorCode} (${error.errorType}): '
+            '${error.description} (${error.url})',
+          );
         },
         // A page with an invalid certificate (e.g. a bank's UAT site) is
         // cancelled silently by WebView and the payment just stalls — log
@@ -233,13 +193,14 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
         onSslAuthError: (SslAuthError error) {
           final platform = error.platform;
           final url = platform is AndroidSslAuthError ? platform.url : '';
-          debugPrint('❌ SSL Error: $url — ${platform.description}');
+          devLog('❌ SSL Error: $url — ${platform.description}');
           error.cancel();
         },
         onHttpError: (HttpResponseError error) {
-          debugPrint('❌ HTTP Error:');
-          debugPrint('   URL:    ${error.request?.uri}'); // 👈 uri not url
-          debugPrint('   Status: ${error.response?.statusCode}');
+          devLog(
+            '❌ HTTP error ${error.response?.statusCode}: '
+            '${error.request?.uri}',
+          );
         },
       ),
     );
@@ -325,7 +286,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
           return NavigationDecision.navigate;
         },
         onWebResourceError: (WebResourceError error) {
-          debugPrint(
+          devLog(
             '❌ Gateway WebView error ${error.errorCode}: '
             '${error.description} (${error.url})',
           );
@@ -386,7 +347,7 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
     final uri = Uri.tryParse(target);
     if (uri == null) return;
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened) debugPrint('❌ No app found to open: $target');
+    if (!opened) devLog('❌ No app found to open: $target');
   }
 
   /// RailWire: going back while the payment is in progress.
