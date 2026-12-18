@@ -7,7 +7,10 @@ import 'package:intl/intl.dart' as intl;
 
 import 'bss_sub_localizations_en.dart';
 import 'bss_sub_localizations_hi.dart';
+import 'bss_sub_localizations_kn.dart';
 import 'bss_sub_localizations_ml.dart';
+import 'bss_sub_localizations_ta.dart';
+import 'bss_sub_localizations_te.dart';
 
 // ignore_for_file: type=lint
 
@@ -97,7 +100,10 @@ abstract class BssSubLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('hi'),
+    Locale('kn'),
     Locale('ml'),
+    Locale('ta'),
+    Locale('te'),
   ];
 
   /// No description provided for @otpSentMessage.
@@ -5723,8 +5729,14 @@ class _BssSubLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'hi', 'ml'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'en',
+    'hi',
+    'kn',
+    'ml',
+    'ta',
+    'te',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_BssSubLocalizationsDelegate old) => false;
@@ -5737,8 +5749,14 @@ BssSubLocalizations lookupBssSubLocalizations(Locale locale) {
       return BssSubLocalizationsEn();
     case 'hi':
       return BssSubLocalizationsHi();
+    case 'kn':
+      return BssSubLocalizationsKn();
     case 'ml':
       return BssSubLocalizationsMl();
+    case 'ta':
+      return BssSubLocalizationsTa();
+    case 'te':
+      return BssSubLocalizationsTe();
   }
 
   throw FlutterError(

@@ -14,6 +14,9 @@ class AppLocale {
     Locale('en'),
     Locale('hi'),
     Locale('ml'),
+    Locale('ta'),
+    Locale('kn'),
+    Locale('te'),
   ];
 
   static final ValueNotifier<Locale?> notifier = ValueNotifier<Locale?>(null);
