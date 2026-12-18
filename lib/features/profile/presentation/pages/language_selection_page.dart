@@ -25,7 +25,7 @@ class LanguageSelectionPage extends StatefulWidget {
 class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
   final TextEditingController _searchController = TextEditingController();
 
-  /// Language code ('en' / 'hi') currently applied to the app.
+  /// Language code ('en' / 'hi' / 'ml') currently applied to the app.
   String? _selectedCode;
   String _searchQuery = '';
 
@@ -34,6 +34,7 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
   final List<Language> _allLanguages = [
     Language(name: 'English', flagAsset: '', code: 'en'),
     Language(name: 'हिन्दी (Hindi)', flagAsset: '', code: 'hi'),
+    Language(name: 'മലയാളം (Malayalam)', flagAsset: '', code: 'ml'),
   ];
 
   List<Language> get _filteredLanguages {

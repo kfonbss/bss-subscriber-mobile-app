@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'bss_sub_localizations_en.dart';
 import 'bss_sub_localizations_hi.dart';
+import 'bss_sub_localizations_ml.dart';
 
 // ignore_for_file: type=lint
 
@@ -96,6 +97,7 @@ abstract class BssSubLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('hi'),
+    Locale('ml'),
   ];
 
   /// No description provided for @otpSentMessage.
@@ -5722,7 +5724,7 @@ class _BssSubLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'hi'].contains(locale.languageCode);
+      <String>['en', 'hi', 'ml'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_BssSubLocalizationsDelegate old) => false;
@@ -5735,6 +5737,8 @@ BssSubLocalizations lookupBssSubLocalizations(Locale locale) {
       return BssSubLocalizationsEn();
     case 'hi':
       return BssSubLocalizationsHi();
+    case 'ml':
+      return BssSubLocalizationsMl();
   }
 
   throw FlutterError(

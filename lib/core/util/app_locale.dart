@@ -10,7 +10,11 @@ import 'package:flutter/material.dart';
 class AppLocale {
   AppLocale._();
 
-  static const List<Locale> supported = [Locale('en'), Locale('hi')];
+  static const List<Locale> supported = [
+    Locale('en'),
+    Locale('hi'),
+    Locale('ml'),
+  ];
 
   static final ValueNotifier<Locale?> notifier = ValueNotifier<Locale?>(null);
 
