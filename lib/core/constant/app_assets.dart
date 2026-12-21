@@ -107,6 +107,7 @@ class AppAssets {
   static const String serviceComplaint = 'assets/icons/complaint.svg';
   static const String serviceRefer = 'assets/icons/refer.svg';
   static const String serviceMore = 'assets/icons/more.svg';
+  static const String serviceFeedback = 'assets/icons/feedback.svg';
   static const String gift = 'assets/icons/gift.svg';
   static const String introRoundLogo =
       AppBrand.isKfon

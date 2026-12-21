@@ -994,6 +994,12 @@ abstract class BssSubLocalizations {
   /// **'No transactions found'**
   String get noTransactionsFound;
 
+  /// No description provided for @transactionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transaction} other{{count} transactions}}'**
+  String transactionCount(int count);
+
   /// No description provided for @appNo.
   ///
   /// In en, this message translates to:
@@ -4546,11 +4552,11 @@ abstract class BssSubLocalizations {
   /// **'How satisfied are you with your experience using the app?'**
   String get rateAppSubtitle;
 
-  /// No description provided for @giveFeedback.
+  /// No description provided for @feedback.
   ///
   /// In en, this message translates to:
-  /// **'Give Feedback'**
-  String get giveFeedback;
+  /// **'Feedback'**
+  String get feedback;
 
   /// No description provided for @ratingVeryPoor.
   ///

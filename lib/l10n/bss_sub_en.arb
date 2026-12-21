@@ -223,6 +223,8 @@
   "paymentGateway": "Payment Gateway",
   "closeButton": "Close",
   "noTransactionsFound": "No transactions found",
+  "transactionCount": "{count, plural, =1{1 transaction} other{{count} transactions}}",
+  "@transactionCount": { "placeholders": { "count": { "type": "int" } } },
   "appNo": "{appName} No",
   "@appNo": {
     "placeholders": {
@@ -1077,7 +1079,7 @@
   "rateYourExperience": "Rate your experience",
   "rateTicketSubtitle": "How satisfied are you with how this ticket was handled?",
   "rateAppSubtitle": "How satisfied are you with your experience using the app?",
-  "giveFeedback": "Give Feedback",
+  "feedback": "Feedback",
   "ratingVeryPoor": "Very poor",
   "ratingPoor": "Poor",
   "ratingAverage": "Average",

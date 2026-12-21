@@ -512,6 +512,11 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
   String get noTransactionsFound => 'कोई लेन-देन नहीं मिला';
 
   @override
+  String transactionCount(int count) {
+    return '$count लेन-देन';
+  }
+
+  @override
   String appNo(String appName) {
     return '$appName No';
   }
@@ -2444,7 +2449,7 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
   String get rateAppSubtitle => 'ऐप का उपयोग करने का आपका अनुभव कैसा रहा?';
 
   @override
-  String get giveFeedback => 'फीडबैक दें';
+  String get feedback => 'फीडबैक';
 
   @override
   String get ratingVeryPoor => 'बहुत खराब';

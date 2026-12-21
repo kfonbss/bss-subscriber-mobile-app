@@ -11,6 +11,7 @@ import 'package:kfon_subscriber/core/util/extensions.dart';
 import 'package:kfon_subscriber/features/autopay/domain/entity/autopay_entity.dart';
 import 'package:kfon_subscriber/features/autopay/domain/repository/autopay_repository.dart';
 import 'package:kfon_subscriber/features/autopay/presentation/pages/autopay_page.dart';
+import 'package:kfon_subscriber/features/feedback/presentation/widgets/app_feedback_sheet.dart';
 import 'package:kfon_subscriber/features/notfication/presentation/widgets/notification_bell_button.dart';
 import 'package:kfon_subscriber/shared/widgets/common_text_button.dart';
 import 'package:kfon_subscriber/shared/widgets/retry_widget.dart';
@@ -439,7 +440,7 @@ class _HomePageState extends State<HomePage> {
                 final PackageDetailsEntity? pkg = home.packageDetails;
                 final String subscriberId = home.subscriberId;
                 final String packageId = pkg?.packageId ?? '';
-                // Recharge and the Top-Up service open the same sheet.
+                // Opens the recharge sheet.
                 void openRecharge() {
                   _showRechargeSheet(
                     context,
@@ -588,7 +589,6 @@ class _HomePageState extends State<HomePage> {
                               // RailWire doesn't show the Services section.
                               if (!ApiUrls.isRailwire) ...[
                                 _ServicesSection(
-                                  onTopUpTap: openRecharge,
                                   onUsageTap:
                                       pkg == null
                                           ? null
@@ -1756,12 +1756,10 @@ class _ServiceItem {
 }
 
 class _ServicesSection extends StatefulWidget {
-  final VoidCallback onTopUpTap;
-
   /// Null when there is no active plan to show usage for.
   final VoidCallback? onUsageTap;
 
-  const _ServicesSection({required this.onTopUpTap, this.onUsageTap});
+  const _ServicesSection({this.onUsageTap});
 
   @override
   State<_ServicesSection> createState() => _ServicesSectionState();
@@ -1836,12 +1834,13 @@ class _ServicesSectionState extends State<_ServicesSection> {
         colors: const [Color(0xFFF2660C), Color(0xFFCF4A06)],
         onTap: () => _pushNeedsNewApi(const ConnectedDevicesPage()),
       ),
+      // RW_MOB_SUB_060: Top Up opened the same sheet as Recharge, so its
+      // slot now opens the app feedback sheet.
       _ServiceItem(
-        title: l10n.topUp,
-        // TODO(assets): no Top-Up icon yet.
-        fallbackIcon: Icons.add_circle_outline_rounded,
+        title: l10n.feedback,
+        iconAsset: AppAssets.serviceFeedback,
         colors: const [Color(0xFF9474FF), Color(0xFF6A3FF0)],
-        onTap: () => widget.onTopUpTap(),
+        onTap: () => showAppFeedbackSheet(context),
       ),
       _ServiceItem(
         title: l10n.complaint,

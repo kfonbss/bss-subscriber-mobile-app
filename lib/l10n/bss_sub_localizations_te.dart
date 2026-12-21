@@ -512,6 +512,17 @@ class BssSubLocalizationsTe extends BssSubLocalizations {
   String get noTransactionsFound => 'లావాదేవీలు ఏవీ కనుగొనబడలేదు';
 
   @override
+  String transactionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count లావాదేవీలు',
+      one: '1 లావాదేవీ',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String appNo(String appName) {
     return '$appName నంబర్';
   }
@@ -2482,7 +2493,7 @@ class BssSubLocalizationsTe extends BssSubLocalizations {
       'యాప్‌ను ఉపయోగించిన అనుభవంతో మీరు ఎంత సంతృప్తి చెందారు?';
 
   @override
-  String get giveFeedback => 'అభిప్రాయం ఇవ్వండి';
+  String get feedback => 'అభిప్రాయం';
 
   @override
   String get ratingVeryPoor => 'చాలా పేలవం';

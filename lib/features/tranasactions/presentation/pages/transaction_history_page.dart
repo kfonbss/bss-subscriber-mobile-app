@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -52,6 +54,34 @@ class _TransactionHistoryViewState extends State<_TransactionHistoryView> {
     fontSize: 14.sp,
     color: AppColor.kSlateGrey,
   );
+
+  /// RW_MOB_SUB_079: the total for the applied filters across all pages, or
+  /// null while loading, on error and when nothing matches (the list then
+  /// says "No transactions found").
+  /// Pull-to-refresh: reloads the first page, keeping the list meanwhile.
+  /// Resolves when the reload ends, which hides the spinner.
+  Future<void> _onRefresh(BuildContext context) {
+    final done = Completer<void>();
+    context.read<TransactionHistoryBloc>().add(
+      RefreshTransactions(completer: done),
+    );
+    return done.future;
+  }
+
+  /// Makes a screen that doesn't scroll (empty / error) pullable, at the
+  /// full height it has now.
+  static Widget _pullable(Widget child) => LayoutBuilder(
+    builder:
+        (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(height: constraints.maxHeight, child: child),
+        ),
+  );
+
+  static int? _countOf(TransactionHistoryState state) =>
+      state is TransactionHistoryLoaded && state.totalCount > 0
+          ? state.totalCount
+          : null;
 
   final ScrollController _scrollController = ScrollController();
 
@@ -122,10 +152,14 @@ class _TransactionHistoryViewState extends State<_TransactionHistoryView> {
       body: Column(
         children: [
           BlocBuilder<TransactionHistoryBloc, TransactionHistoryState>(
-            buildWhen: (previous, current) => previous.filter != current.filter,
+            buildWhen:
+                (previous, current) =>
+                    previous.filter != current.filter ||
+                    _countOf(previous) != _countOf(current),
             builder:
                 (context, state) => _FilterBar(
                   filter: state.filter,
+                  count: _countOf(state),
                   onChanged:
                       (filter) => context.read<TransactionHistoryBloc>().add(
                         ApplyTransactionFilter(filter),
@@ -134,104 +168,114 @@ class _TransactionHistoryViewState extends State<_TransactionHistoryView> {
           ),
           SizedBox(height: 12.h),
           Expanded(
-            child: BlocConsumer<
-              TransactionHistoryBloc,
-              TransactionHistoryState
-            >(
-              listenWhen: (previous, current) {
-                if (current is TransactionHistoryLoaded &&
-                    current.paginationError != null) {
-                  final prevError =
-                      previous is TransactionHistoryLoaded
-                          ? previous.paginationError
-                          : null;
-                  return current.paginationError != prevError;
-                }
-                return false;
-              },
-              listener: (context, state) {
-                if (state is TransactionHistoryLoaded &&
-                    state.paginationError != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(state.paginationError!)),
-                  );
-                }
-              },
-              builder: (context, state) {
-                if (state is TransactionHistoryLoading) {
-                  // AppShimmer is now built into ListShimmer — no outer wrapper needed.
-                  return ListShimmer(itemHeight: 200, itemCount: 10);
-                } else if (state is TransactionHistoryLoaded) {
-                  if (state.transactions.isEmpty) {
-                    return NoDataFound(errorMessage: l10n.noTransactionsFound);
+            child: RefreshIndicator(
+              onRefresh: () => _onRefresh(context),
+              color: AppColor.kPrimaryColor,
+              child: BlocConsumer<
+                TransactionHistoryBloc,
+                TransactionHistoryState
+              >(
+                listenWhen: (previous, current) {
+                  if (current is TransactionHistoryLoaded &&
+                      current.paginationError != null) {
+                    final prevError =
+                        previous is TransactionHistoryLoaded
+                            ? previous.paginationError
+                            : null;
+                    return current.paginationError != prevError;
                   }
-                  return ListView.builder(
-                    controller: _scrollController,
-                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
-                    itemCount:
-                        state.transactions.length +
-                        (state.isLoadingMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= state.transactions.length) {
-                        return Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16.h),
-                          child: const Center(
-                            child: CircularProgressIndicator(),
-                          ),
-                        );
-                      }
-                      final txn = state.transactions[index];
-                      return _TransactionCard(
-                        bssNo: txn.bssNo,
-                        txnReference: txn.txnReference,
-                        amount: txn.amount.rupees,
-                        packageName: txn.packageName,
-                        expiryDate: txn.expiryDate,
-                        status: txn.status,
-                        paidOn: txn.paidOn,
-                        paidBy: txn.paidBy,
-                        paymentGateway: txn.paymentGateway,
-                        responseMessage: txn.responseMessage,
-                        onDownloadInvoice:
-                            txn.hasInvoice
-                                ? () => _openInvoice(context, txn.fileId)
-                                : null,
+                  return false;
+                },
+                listener: (context, state) {
+                  if (state is TransactionHistoryLoaded &&
+                      state.paginationError != null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(state.paginationError!)),
+                    );
+                  }
+                },
+                builder: (context, state) {
+                  if (state is TransactionHistoryLoading) {
+                    // AppShimmer is now built into ListShimmer — no outer wrapper needed.
+                    return ListShimmer(itemHeight: 200, itemCount: 10);
+                  } else if (state is TransactionHistoryLoaded) {
+                    if (state.transactions.isEmpty) {
+                      return _pullable(
+                        NoDataFound(errorMessage: l10n.noTransactionsFound),
                       );
-                    },
-                  );
-                } else if (state is TransactionHistoryError) {
-                  return Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(20.w),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.error_outline_rounded,
-                            size: 40.w,
-                            color: AppColor.kHintGrey,
+                    }
+                    return ListView.builder(
+                      controller: _scrollController,
+                      // Pullable even when the list is shorter than the screen.
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                      itemCount:
+                          state.transactions.length +
+                          (state.isLoadingMore ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index >= state.transactions.length) {
+                          return Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                            child: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        }
+                        final txn = state.transactions[index];
+                        return _TransactionCard(
+                          bssNo: txn.bssNo,
+                          txnReference: txn.txnReference,
+                          amount: txn.amount.rupees,
+                          packageName: txn.packageName,
+                          expiryDate: txn.expiryDate,
+                          status: txn.status,
+                          paidOn: txn.paidOn,
+                          paidBy: txn.paidBy,
+                          paymentGateway: txn.paymentGateway,
+                          responseMessage: txn.responseMessage,
+                          onDownloadInvoice:
+                              txn.hasInvoice
+                                  ? () => _openInvoice(context, txn.fileId)
+                                  : null,
+                        );
+                      },
+                    );
+                  } else if (state is TransactionHistoryError) {
+                    return _pullable(
+                      Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(20.w),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.error_outline_rounded,
+                                size: 40.w,
+                                color: AppColor.kHintGrey,
+                              ),
+                              SizedBox(height: 12.h),
+                              Text(
+                                state.message,
+                                textAlign: TextAlign.center,
+                                style: _errorStyle,
+                              ),
+                              SizedBox(height: 16.h),
+                              ElevatedButton(
+                                onPressed:
+                                    () => context
+                                        .read<TransactionHistoryBloc>()
+                                        .add(const FetchTransactions()),
+                                child: Text(l10n.retry),
+                              ),
+                            ],
                           ),
-                          SizedBox(height: 12.h),
-                          Text(
-                            state.message,
-                            textAlign: TextAlign.center,
-                            style: _errorStyle,
-                          ),
-                          SizedBox(height: 16.h),
-                          ElevatedButton(
-                            onPressed:
-                                () => context
-                                    .read<TransactionHistoryBloc>()
-                                    .add(const FetchTransactions()),
-                            child: Text(l10n.retry),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
             ),
           ),
         ],
@@ -273,9 +317,24 @@ String _formatRange(DateTime from, DateTime to) =>
 
 class _FilterBar extends StatelessWidget {
   final TransactionFilter filter;
+
+  /// Total transactions for [filter]; null hides it.
+  final int? count;
   final ValueChanged<TransactionFilter> onChanged;
 
-  const _FilterBar({required this.filter, required this.onChanged});
+  const _FilterBar({
+    required this.filter,
+    required this.count,
+    required this.onChanged,
+  });
+
+  static final _countStyle = TextStyle(
+    fontFamily: 'GeneralSans',
+    fontSize: 12.sp,
+    fontWeight: FontWeight.w500,
+    color: AppColor.kSlateGrey,
+    height: 1.3,
+  );
 
   String get _rangeLabel => _formatRange(filter.fromDate!, filter.toDate!);
 
@@ -309,115 +368,141 @@ class _FilterBar extends StatelessWidget {
     final primary = AppColor.kPrimaryColor;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 20.w),
-      child: SizedBox(
-        height: 40.h,
-        child: Row(
-          children: [
-            // Left: currently applied filters (empty when none).
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    if (filter.status != null)
-                      _SelectedChip(label: _statusLabel(filter.status!, l10n)),
-                    if (filter.status != null && filter.hasDateRange)
-                      SizedBox(width: 8.w),
-                    if (filter.hasDateRange)
-                      _SelectedChip(
-                        label: _rangeLabel,
-                        onClear:
-                            () => onChanged(filter.withDateRange(null, null)),
-                      ),
-                  ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 40.h,
+            child: Row(
+              children: [
+                // Left: the applied filters, or the count when there are none
+                // (with filters the count moves to the line below).
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        if (count != null && !filter.isActive)
+                          Text(
+                            l10n.transactionCount(count!),
+                            style: _countStyle,
+                          ),
+                        if (filter.status != null)
+                          _SelectedChip(
+                            label: _statusLabel(filter.status!, l10n),
+                          ),
+                        if (filter.status != null && filter.hasDateRange)
+                          SizedBox(width: 8.w),
+                        if (filter.hasDateRange)
+                          _SelectedChip(
+                            label: _rangeLabel,
+                            onClear:
+                                () =>
+                                    onChanged(filter.withDateRange(null, null)),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            SizedBox(width: 8.w),
-            // Calendar icon — highlighted while a date range is applied.
-            Material(
-              color: filter.hasDateRange ? AppColor.kPrimary10 : Colors.white,
-              shape: CircleBorder(
-                side: BorderSide(
+                SizedBox(width: 8.w),
+                // Calendar icon — highlighted while a date range is applied.
+                Material(
                   color:
-                      filter.hasDateRange ? primary : AppColor.kBorderLightGrey,
-                ),
-              ),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => _openDateSheet(context),
-                child: SizedBox(
-                  width: 36.w,
-                  height: 36.w,
-                  child: Center(
-                    // Same calendar asset as the My Tickets filter sheet.
-                    child: SvgPicture.asset(
-                      AppAssets.calendar,
-                      width: 20.w,
-                      height: 20.w,
-                      colorFilter: ColorFilter.mode(
-                        filter.hasDateRange
-                            ? primary
-                            : AppColor.kTextSecondaryDark,
-                        BlendMode.srcIn,
+                      filter.hasDateRange ? AppColor.kPrimary10 : Colors.white,
+                  shape: CircleBorder(
+                    side: BorderSide(
+                      color:
+                          filter.hasDateRange
+                              ? primary
+                              : AppColor.kBorderLightGrey,
+                    ),
+                  ),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _openDateSheet(context),
+                    child: SizedBox(
+                      width: 36.w,
+                      height: 36.w,
+                      child: Center(
+                        // Same calendar asset as the My Tickets filter sheet.
+                        child: SvgPicture.asset(
+                          AppAssets.calendar,
+                          width: 20.w,
+                          height: 20.w,
+                          colorFilter: ColorFilter.mode(
+                            filter.hasDateRange
+                                ? primary
+                                : AppColor.kTextSecondaryDark,
+                            BlendMode.srcIn,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-            SizedBox(width: 8.w),
-            // Filter button
-            Material(
-              color: filter.status != null ? AppColor.kPrimary10 : Colors.white,
-              shape: StadiumBorder(
-                side: BorderSide(
+                SizedBox(width: 8.w),
+                // Filter button
+                Material(
                   color:
                       filter.status != null
-                          ? primary
-                          : AppColor.kBorderLightGrey,
-                ),
-              ),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => _openFilterSheet(context),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14.w,
-                    vertical: 8.h,
+                          ? AppColor.kPrimary10
+                          : Colors.white,
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color:
+                          filter.status != null
+                              ? primary
+                              : AppColor.kBorderLightGrey,
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.tune_rounded,
-                        size: 16.w,
-                        color:
-                            filter.status != null
-                                ? primary
-                                : AppColor.kTextSecondaryDark,
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => _openFilterSheet(context),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14.w,
+                        vertical: 8.h,
                       ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        l10n.filter,
-                        style: TextStyle(
-                          fontFamily: 'GeneralSans',
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w500,
-                          color:
-                              filter.status != null
-                                  ? primary
-                                  : AppColor.kTextSecondaryDark,
-                          height: 1.3,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            size: 16.w,
+                            color:
+                                filter.status != null
+                                    ? primary
+                                    : AppColor.kTextSecondaryDark,
+                          ),
+                          SizedBox(width: 6.w),
+                          Text(
+                            l10n.filter,
+                            style: TextStyle(
+                              fontFamily: 'GeneralSans',
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w500,
+                              color:
+                                  filter.status != null
+                                      ? primary
+                                      : AppColor.kTextSecondaryDark,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          if (count != null && filter.isActive)
+            Padding(
+              padding: EdgeInsets.only(top: 8.h),
+              child: Text(l10n.transactionCount(count!), style: _countStyle),
+            ),
+        ],
       ),
     );
   }

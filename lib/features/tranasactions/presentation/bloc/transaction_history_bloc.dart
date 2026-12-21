@@ -20,6 +20,7 @@ class TransactionHistoryBloc
   TransactionHistoryBloc({required this.repository})
     : super(const TransactionHistoryInitial()) {
     on<FetchTransactions>(_onFetchTransactions);
+    on<RefreshTransactions>(_onRefreshTransactions);
     on<LoadMoreTransactions>(_onLoadMoreTransactions);
     on<ApplyTransactionFilter>(_onApplyFilter);
   }
@@ -41,11 +42,39 @@ class TransactionHistoryBloc
     Emitter<TransactionHistoryState> emit,
   ) => _loadFirstPage(emit);
 
-  Future<void> _loadFirstPage(Emitter<TransactionHistoryState> emit) async {
+  Future<void> _onRefreshTransactions(
+    RefreshTransactions event,
+    Emitter<TransactionHistoryState> emit,
+  ) async {
+    try {
+      await _loadFirstPage(emit, isRefresh: true);
+    } finally {
+      event.completer?.complete();
+    }
+  }
+
+  /// [isRefresh] (pull-to-refresh) keeps a loaded list on screen instead of
+  /// the loading shimmer, and on failure keeps it with a snackbar rather
+  /// than replacing it with the error screen.
+  Future<void> _loadFirstPage(
+    Emitter<TransactionHistoryState> emit, {
+    bool isRefresh = false,
+  }) async {
     final requestId = ++_requestId;
     final filter = _filter;
+    final shown = state;
+    final keepList = isRefresh && shown is TransactionHistoryLoaded;
+
+    void fail(String message) {
+      if (keepList) {
+        emit(shown.copyWith(isLoadingMore: false, paginationError: message));
+      } else {
+        emit(TransactionHistoryError(message: message, filter: filter));
+      }
+    }
+
     try {
-      emit(TransactionHistoryLoading(filter: filter));
+      if (!keepList) emit(TransactionHistoryLoading(filter: filter));
 
       final result = await repository.getTransactions(
         page: 0,
@@ -55,21 +84,20 @@ class TransactionHistoryBloc
       if (requestId != _requestId) return;
 
       result.fold(
-        (failure) => emit(
-          TransactionHistoryError(message: failure.toString(), filter: filter),
-        ),
+        (failure) => fail(failure.toString()),
         (page) => emit(
           TransactionHistoryLoaded(
             transactions: page.transactions,
             hasReachedMax: page.isLast,
             currentPage: 0,
+            totalCount: page.totalElements,
             filter: filter,
           ),
         ),
       );
     } catch (e) {
       if (requestId != _requestId) return;
-      emit(TransactionHistoryError(message: e.toString(), filter: filter));
+      fail(e.toString());
     }
   }
 
@@ -110,6 +138,7 @@ class TransactionHistoryBloc
             hasReachedMax: page.isLast,
             isLoadingMore: false,
             currentPage: nextPage,
+            totalCount: page.totalElements,
             filter: currentState.filter,
           ),
         ),

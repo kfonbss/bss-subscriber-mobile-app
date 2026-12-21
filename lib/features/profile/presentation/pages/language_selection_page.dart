@@ -177,9 +177,8 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
   }
 
   String _getFlagEmoji(String code) {
-    // Simple emoji flags as placeholders
-    final flagMap = {'en': '🇬🇧', 'hi': '🇮🇳'};
-    return flagMap[code] ?? '🏳️';
+    // English shows the UK flag; every other language offered is Indian.
+    return code == 'en' ? '🇬🇧' : '🇮🇳';
   }
 
   @override

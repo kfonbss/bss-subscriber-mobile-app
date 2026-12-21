@@ -510,6 +510,17 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
   String get noTransactionsFound => 'No transactions found';
 
   @override
+  String transactionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: '1 transaction',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String appNo(String appName) {
     return '$appName No';
   }
@@ -2456,7 +2467,7 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
       'How satisfied are you with your experience using the app?';
 
   @override
-  String get giveFeedback => 'Give Feedback';
+  String get feedback => 'Feedback';
 
   @override
   String get ratingVeryPoor => 'Very poor';

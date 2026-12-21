@@ -29,8 +29,13 @@ class TransactionHistoryLoaded extends TransactionHistoryState {
   final bool isLoadingMore;
   final int currentPage;
 
-  /// Non-null when a load-more request failed. Cleared on the next
-  /// successful load-more or full refresh (new state instance).
+  /// Transactions matching the filter across all pages (the API's
+  /// `totalElements`), shown above the list (RW_MOB_SUB_079).
+  final int totalCount;
+
+  /// Non-null when a load-more or pull-to-refresh request failed (the list
+  /// stays and a snackbar shows it). Cleared on the next successful load
+  /// (new state instance).
   final String? paginationError;
 
   const TransactionHistoryLoaded({
@@ -38,6 +43,7 @@ class TransactionHistoryLoaded extends TransactionHistoryState {
     required this.hasReachedMax,
     this.isLoadingMore = false,
     required this.currentPage,
+    required this.totalCount,
     this.paginationError,
     super.filter,
   });
@@ -57,6 +63,7 @@ class TransactionHistoryLoaded extends TransactionHistoryState {
       hasReachedMax: hasReachedMax ?? this.hasReachedMax,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       currentPage: currentPage ?? this.currentPage,
+      totalCount: totalCount,
       paginationError:
           identical(paginationError, _clear)
               ? this.paginationError
@@ -72,6 +79,7 @@ class TransactionHistoryLoaded extends TransactionHistoryState {
     hasReachedMax,
     isLoadingMore,
     currentPage,
+    totalCount,
     paginationError,
   ];
 }

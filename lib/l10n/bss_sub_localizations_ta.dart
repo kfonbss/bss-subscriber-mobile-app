@@ -513,6 +513,17 @@ class BssSubLocalizationsTa extends BssSubLocalizations {
   String get noTransactionsFound => 'பரிவர்த்தனைகள் எதுவும் இல்லை';
 
   @override
+  String transactionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count பரிவர்த்தனைகள்',
+      one: '1 பரிவர்த்தனை',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String appNo(String appName) {
     return '$appName எண்';
   }
@@ -2478,7 +2489,7 @@ class BssSubLocalizationsTa extends BssSubLocalizations {
       'ஆப்பைப் பயன்படுத்திய அனுபவத்தில் நீங்கள் எவ்வளவு திருப்தி அடைந்தீர்கள்?';
 
   @override
-  String get giveFeedback => 'கருத்து தெரிவி';
+  String get feedback => 'கருத்து';
 
   @override
   String get ratingVeryPoor => 'மிக மோசம்';
