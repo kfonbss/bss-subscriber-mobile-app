@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Applies the brand to native (Android / iOS / web) files that Dart can't
-# reach at runtime: the app name under the icon and the native splash screen.
+# reach at runtime: the app name under the icon, the Android launcher icon
+# and the native splash screen.
 #
 # Android (preBuild) and iOS (Run Script phase) builds call this
 # automatically. The splash only regenerates when the brand or its splash
@@ -8,7 +9,8 @@
 #
 #   tool/apply_brand.sh            # same brand AppBrand resolves to
 #   tool/apply_brand.sh kfon       # explicit brand
-#   tool/apply_brand.sh --force    # regenerate the splash even if up to date
+#   tool/apply_brand.sh --force    # reapply the icon and regenerate the splash
+#                                  # even if up to date
 #   tool/apply_brand.sh --ios-built-plist <path>
 #                                  # only set the name in a built Info.plist
 set -euo pipefail
@@ -94,6 +96,31 @@ if [[ -f web/index.html ]]; then
   rm -f web/index.html.bak
 fi
 
+hash_cmd="shasum"; command -v shasum >/dev/null || hash_cmd="sha1sum"  # Linux CI
+
+# ---- Android launcher icon ----
+# brand/<brand>/android/res holds the brand's ic_launcher* files; they replace
+# the app's. Only rewritten when the brand or its icon files changed (recorded
+# in tool/.icon_brand).
+icon_src="brand/$brand/android/res"
+res_dir="android/app/src/main/res"
+icon_stamp_file="tool/.icon_brand"
+icon_stamp="$brand $(cd "$icon_src" && find . -type f | LC_ALL=C sort \
+  | xargs $hash_cmd | $hash_cmd | cut -d' ' -f1)"
+
+if [[ "$force" == true || ! -f "$icon_stamp_file" ||
+  "$(cat "$icon_stamp_file")" != "$icon_stamp" ]]; then
+  echo "Applying launcher icon for '$brand' from $icon_src"
+  # Brands differ in files (RailWire: adaptive webp, KFON: png), so the old
+  # brand's are removed first, or Android sees duplicate resources.
+  rm -f "$res_dir"/mipmap-*/ic_launcher.* \
+    "$res_dir"/mipmap-*/ic_launcher_foreground.* \
+    "$res_dir"/values/ic_launcher_background.xml
+  rmdir "$res_dir"/mipmap-anydpi-v26 2>/dev/null || true
+  cp -R "$icon_src"/. "$res_dir"/
+  echo "$icon_stamp" > "$icon_stamp_file"
+fi
+
 # ---- Native splash ----
 config="flutter_native_splash-$brand.yaml"
 stamp_file="tool/.splash_brand"
@@ -101,7 +128,6 @@ stamp_file="tool/.splash_brand"
 # Fingerprint = brand + its config + the splash images it references.
 images="$(sed -nE 's/^[[:space:]]*image:[[:space:]]*([^[:space:]#]+).*/\1/p' "$config")"
 # shellcheck disable=SC2086
-hash_cmd="shasum"; command -v shasum >/dev/null || hash_cmd="sha1sum"  # Linux CI
 stamp="$brand $(cat "$config" $images | $hash_cmd | cut -d' ' -f1)"
 
 if [[ "$force" == false && -f "$stamp_file" && "$(cat "$stamp_file")" == "$stamp" ]]; then
