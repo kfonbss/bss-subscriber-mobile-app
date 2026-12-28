@@ -503,23 +503,7 @@ class _RechargePageState extends State<RechargePage> {
                             ],
                             _buildCurrentPackageCard(discount),
                             SizedBox(height: 24.h),
-                            _buildPackageDetails(
-                              discount,
-                              calculatedFinalAmount,
-                              summaryLoading:
-                                  _checksRailwirePending &&
-                                  state.status ==
-                                      RechargeStatus.seasonalIDSuccess,
-                            ),
-                            SizedBox(height: 20.h),
-                            // RailWire with a pending payment: nothing can be
-                            // paid until Check Status clears it, so only the
-                            // package, its price and Check Status show, as in
-                            // the old RailWire app. Never true for others.
-                            if (_railwirePaymentPending) ...[
-                              _buildRailwirePendingBanner(),
-                              SizedBox(height: 24.h),
-                            ] else ...[
+                            if (!_railwirePaymentPending) ...[
                               _buildReferralCode(
                                 discount,
                                 state.status ==
@@ -534,7 +518,29 @@ class _RechargePageState extends State<RechargePage> {
                                 calculatedFinalAmount,
                               ),
                               SizedBox(height: 20.h),
-                              _buildSecureNote(discount, state),
+                            ],
+                            _buildPackageDetails(
+                              discount,
+                              calculatedFinalAmount,
+                              chargesLink: _buildGatewayChargesLink(
+                                discount,
+                                state,
+                              ),
+                              summaryLoading:
+                                  _checksRailwirePending &&
+                                  state.status ==
+                                      RechargeStatus.seasonalIDSuccess,
+                            ),
+                            SizedBox(height: 20.h),
+                            // RailWire with a pending payment: nothing can be
+                            // paid until Check Status clears it, so only the
+                            // package, its price and Check Status show, as in
+                            // the old RailWire app. Never true for others.
+                            if (_railwirePaymentPending) ...[
+                              _buildRailwirePendingBanner(),
+                              SizedBox(height: 24.h),
+                            ] else ...[
+                              _buildSecureNote(),
                               SizedBox(height: 24.h),
                               _buildTermsAndConditions(),
                               SizedBox(height: 8.h),
@@ -1083,9 +1089,11 @@ class _RechargePageState extends State<RechargePage> {
 
   /// [summaryLoading] (RailWire): the order summary is still loading, so the
   /// amounts shimmer instead of showing Home's price as if it were final.
+  /// [chargesLink] sits under the price rows; null leaves it out.
   Widget _buildPackageDetails(
     DiscountDetailsEntity? discount,
     double calculatedFinalAmount, {
+    Widget? chargesLink,
     bool summaryLoading = false,
   }) {
     final l10n = context.bssSubL10n;
@@ -1221,7 +1229,10 @@ class _RechargePageState extends State<RechargePage> {
                 ),
               ),
             ],
-          SizedBox(height: 8.h),
+          if (chargesLink != null)
+            Align(alignment: AlignmentDirectional.centerEnd, child: chargesLink)
+          else
+            SizedBox(height: 8.h),
           // Design: dashed #DADADA divider, total row 16 below it.
           SizedBox(
             width: double.infinity,
@@ -1872,25 +1883,25 @@ class _RechargePageState extends State<RechargePage> {
   // ── Secure note, terms and agreement ──────────────────────────────────────
 
   /// Opens the selected gateway's service charges and taxes. Java APIs only
-  /// (KFON and Lakshadweep); hidden while no gateway will be charged, or
+  /// (KFON and Lakshadweep); null while no gateway will be charged, or
   /// when its charges aren't known.
-  Widget _buildGatewayChargesLink(
+  Widget? _buildGatewayChargesLink(
     DiscountDetailsEntity? discount,
     DiscountState state,
   ) {
     if (ApiUrls.isRailwire || !_isGatewayInUse(discount, state)) {
-      return const SizedBox.shrink();
+      return null;
     }
     final gateway =
         state.gateways
             .where((g) => g.name == state.selectedGateway)
             .firstOrNull;
-    if (gateway == null) return const SizedBox.shrink();
+    if (gateway == null) return null;
     final charges = GatewayServiceCharges.of(
       code: gateway.code,
       name: gateway.name,
     );
-    if (charges == null) return const SizedBox.shrink();
+    if (charges == null) return null;
 
     return InkWell(
       onTap:
@@ -1900,7 +1911,7 @@ class _RechargePageState extends State<RechargePage> {
             charges: charges,
           ),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 6.h),
+        padding: EdgeInsets.symmetric(vertical: 8.h),
         child: Text(
           context.bssSubL10n.viewServiceChargesAndTaxes,
           style: _textStyle(
@@ -1914,10 +1925,7 @@ class _RechargePageState extends State<RechargePage> {
     );
   }
 
-  Widget _buildSecureNote(
-    DiscountDetailsEntity? discount,
-    DiscountState state,
-  ) {
+  Widget _buildSecureNote() {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
@@ -1942,20 +1950,14 @@ class _RechargePageState extends State<RechargePage> {
           ),
           SizedBox(width: 10.w),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.bssSubL10n.paymentSecureNote,
-                  style: _textStyle(
-                    11,
-                    FontWeight.w500,
-                    AppColor.kSecureNoteText,
-                    height: 1.38,
-                  ),
-                ),
-                _buildGatewayChargesLink(discount, state),
-              ],
+            child: Text(
+              context.bssSubL10n.paymentSecureNote,
+              style: _textStyle(
+                11,
+                FontWeight.w500,
+                AppColor.kSecureNoteText,
+                height: 1.38,
+              ),
             ),
           ),
         ],

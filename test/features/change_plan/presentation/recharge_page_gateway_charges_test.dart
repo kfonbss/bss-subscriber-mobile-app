@@ -177,6 +177,34 @@ void main() {
     }
   });
 
+  testWidgets('sections follow the design order', (tester) async {
+    await openPage(tester);
+    await select(tester, 'Paytm');
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    final tops = [
+      for (final text in [
+        'Referral Code',
+        'Select Payment Gateway',
+        'Package Details',
+        'Special Discount',
+        _link,
+        'Total Payable',
+        'Terms & Conditions',
+      ])
+        top(text),
+    ];
+    expect(tops, [...tops]..sort());
+    // Right-aligned with the amounts.
+    expect(
+      tester.getTopRight(find.text(_link)).dx,
+      moreOrLessEquals(
+        tester.getTopRight(find.textContaining('1,000.00')).dx,
+        epsilon: 1,
+      ),
+    );
+  });
+
   testWidgets('hidden once the wallet pays the full amount', (tester) async {
     await openPage(tester);
     await select(tester, 'Paytm');
