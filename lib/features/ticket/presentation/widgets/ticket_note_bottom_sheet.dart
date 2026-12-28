@@ -277,6 +277,7 @@ class _TicketNoteBottomSheetState extends State<TicketNoteBottomSheet> {
 
                 PrimaryButton(
                   label: context.bssSubL10n.saveNote,
+                  width: double.infinity,
                   isLoading: isSubmitting,
                   borderRadius: 12,
                   onClicked:

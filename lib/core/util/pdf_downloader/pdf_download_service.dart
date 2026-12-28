@@ -33,6 +33,10 @@ class PdfDownloadService {
       throw Exception('Failed to load PDF: HTTP ${response.statusCode}');
     }
 
+    // A web page can come back with status 200 too. The viewer would only show
+    // a blank page for it: on iOS its onError is lost.
+    _validatePdf(response.bodyBytes);
+
     final dir = await getTemporaryDirectory();
     final file = File(
       '${dir.path}/invoice_${DateTime.now().millisecondsSinceEpoch}.pdf',
@@ -126,10 +130,10 @@ class PdfDownloadService {
     if (bytes.length < 4) {
       throw Exception('Invalid PDF: file too small');
     }
-    final header = String.fromCharCodes(bytes.take(4));
-    if (!header.startsWith('%PDF')) {
-      debugPrint('❌ Not a PDF — header: $header');
-      debugPrint('❌ Body: ${String.fromCharCodes(bytes.take(200))}');
+    // PDF readers accept the header anywhere in the first 1024 bytes.
+    final header = String.fromCharCodes(bytes.take(1024));
+    if (!header.contains('%PDF')) {
+      debugPrint('❌ Not a PDF: ${String.fromCharCodes(bytes.take(200))}');
       throw Exception('Response is not a valid PDF');
     }
     debugPrint('✅ Valid PDF confirmed');

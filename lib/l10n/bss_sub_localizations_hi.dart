@@ -1884,7 +1884,7 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
   String get date => 'तारीख';
 
   @override
-  String get unableToLoadInvoicePdf => 'चालान पीडीएफ लोड करने में असमर्थ';
+  String get failedToLoadPdf => 'पीडीएफ लोड करने में विफल।';
 
   @override
   String get downloading => 'डाउनलोड हो रहा है...';
@@ -2158,6 +2158,33 @@ class BssSubLocalizationsHi extends BssSubLocalizations {
 
   @override
   String get inclusiveOfAllTaxes => 'सभी करों सहित';
+
+  @override
+  String get viewServiceChargesAndTaxes => 'सेवा शुल्क और कर देखें';
+
+  @override
+  String get serviceChargesAndTaxes => 'सेवा शुल्क और कर';
+
+  @override
+  String get transactionStatutorySchedule => 'लेनदेन की वैधानिक अनुसूची';
+
+  @override
+  String get serviceChargeApplicable => 'लागू सेवा शुल्क';
+
+  @override
+  String get statutoryNoticeTitle => 'वैधानिक सूचना और धनवापसी नीति';
+
+  @override
+  String get statutoryNoticeText =>
+      'सभी लेनदेन भारतीय कानूनों के अधीन हैं। विफल या वापस किए गए लेनदेन की राशि 5–8 कार्य दिवसों में मूल खाते में लौटा दी जाती है।';
+
+  @override
+  String helplineNumber(String number) {
+    return 'हेल्पलाइन: $number';
+  }
+
+  @override
+  String get closeDetails => 'विवरण बंद करें';
 
   @override
   String get referralCodeOptionalHint => 'रेफ़रल कोड दर्ज करें (वैकल्पिक)';

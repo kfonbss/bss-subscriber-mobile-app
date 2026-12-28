@@ -3514,11 +3514,11 @@ abstract class BssSubLocalizations {
   /// **'Date'**
   String get date;
 
-  /// No description provided for @unableToLoadInvoicePdf.
+  /// No description provided for @failedToLoadPdf.
   ///
   /// In en, this message translates to:
-  /// **'Unable to load invoice PDF'**
-  String get unableToLoadInvoicePdf;
+  /// **'Failed to load PDF.'**
+  String get failedToLoadPdf;
 
   /// No description provided for @downloading.
   ///
@@ -4005,6 +4005,54 @@ abstract class BssSubLocalizations {
   /// In en, this message translates to:
   /// **'Inclusive of all applicable taxes'**
   String get inclusiveOfAllTaxes;
+
+  /// No description provided for @viewServiceChargesAndTaxes.
+  ///
+  /// In en, this message translates to:
+  /// **'View Service Charges & Taxes'**
+  String get viewServiceChargesAndTaxes;
+
+  /// No description provided for @serviceChargesAndTaxes.
+  ///
+  /// In en, this message translates to:
+  /// **'SERVICE CHARGES & TAXES'**
+  String get serviceChargesAndTaxes;
+
+  /// No description provided for @transactionStatutorySchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'TRANSACTION STATUTORY SCHEDULE'**
+  String get transactionStatutorySchedule;
+
+  /// No description provided for @serviceChargeApplicable.
+  ///
+  /// In en, this message translates to:
+  /// **'SERVICE CHARGE APPLICABLE'**
+  String get serviceChargeApplicable;
+
+  /// No description provided for @statutoryNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'STATUTORY NOTICE & REFUND POLICY'**
+  String get statutoryNoticeTitle;
+
+  /// No description provided for @statutoryNoticeText.
+  ///
+  /// In en, this message translates to:
+  /// **'All transactions are governed by Indian Laws. Failed or reversed transactions are refunded within 5–8 working days to the source account.'**
+  String get statutoryNoticeText;
+
+  /// No description provided for @helplineNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Helpline: {number}'**
+  String helplineNumber(String number);
+
+  /// No description provided for @closeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Details'**
+  String get closeDetails;
 
   /// No description provided for @referralCodeOptionalHint.
   ///

@@ -5,7 +5,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/app_brand.dart';
 import 'package:kfon_subscriber/core/constant/mis_constant.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:kfon_subscriber/core/rating/rating_prompt_coordinator.dart';
 import 'package:kfon_subscriber/features/home/presentation/bloc/home_bloc.dart';
 import 'package:kfon_subscriber/features/home/presentation/bloc/home_state.dart';
@@ -240,6 +239,7 @@ class _MainPageState extends State<MainPage> {
               if (!ApiUrls.isRailwire) ...[
                 SizedBox(height: 30.h),
                 // Three Action Buttons
+                // Chat opens over this sheet, so Back returns to Need Help?.
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -249,7 +249,6 @@ class _MainPageState extends State<MainPage> {
                         label: context.bssSubL10n.chatWithUs,
                         containerWidth: 98.w,
                         onTap: () {
-                          Navigator.pop(sheetContext);
                           _gotoChatPage(context.bssSubL10n.chatWithUs);
                         },
                       ),
@@ -261,7 +260,6 @@ class _MainPageState extends State<MainPage> {
                         label: context.bssSubL10n.chatwithAI,
                         containerWidth: 99.w,
                         onTap: () {
-                          Navigator.pop(sheetContext);
                           _gotoChatPage(context.bssSubL10n.chatwithAI);
                         },
                       ),
@@ -331,15 +329,13 @@ class _MainPageState extends State<MainPage> {
                   borderRadius: 10,
                   height: 52.h,
                   textStyle: _filledButtonLabelStyle,
-                  onClicked: () async {
+                  onClicked: () {
                     Navigator.pop(sheetContext);
-                    final phoneNumber = AppBrand.isRailWire
-                        ? MisConstant.kRailWireTalkAgent
-                        : MisConstant.kKfonTalkAgent;
-                    final uri = Uri(scheme: 'tel', path: phoneNumber);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
+                    RailwireContacts.call(
+                      AppBrand.isRailWire
+                          ? RailwireContacts.tollFree
+                          : MisConstant.kKfonTalkAgent,
+                    );
                   },
                 ),
             ],

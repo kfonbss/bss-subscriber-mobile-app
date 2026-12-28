@@ -354,7 +354,7 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
             ticketCategory: _selectedCategory!.id,
             mobileNumber: mobileNumber,
             gstinDetails: gstinDetails,
-            // priority: _selectedPriorityCode!,
+            priority: _selectedPriorityCode,
             remarks: _descriptionController.text,
             customerType: customerTypeId,
             // ← resolved UUID
@@ -951,68 +951,69 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
                           SizedBox(height: 24.h),
                           GstPanDetailsSection(key: _gstPanSectionKey),
                         ],
-                        // const SizedBox(height: 24),
-                        //
-                        // // Select Priority Field
-                        // // Select Priority Field
-                        // Text(
-                        //   '${l10n.selectPriorityKey}*',
-                        //   style: const TextStyle(
-                        //     fontSize: 14,
-                        //     fontWeight: FontWeight.w600,
-                        //     color: Color(0xFF0F1121),
-                        //     height: 1.3,
-                        //     fontFamily: 'GeneralSans',
-                        //   ),
-                        // ),
-                        // const SizedBox(height: 12),
-                        // TextFormField(
-                        //   controller: _priorityController,
-                        //   readOnly: true,
-                        //   onTap: _showPriorityPicker,
-                        //   autovalidateMode: AutovalidateMode.onUserInteraction,
-                        //   validator:
-                        //       (v) => Validators.validateRequired(
-                        //         v,
-                        //         fieldName: l10n.priority,
-                        //       ),
-                        //   style: const TextStyle(
-                        //     fontSize: 14,
-                        //     fontWeight: FontWeight.w400,
-                        //     color: Color(0xFF0F1121),
-                        //     fontFamily: 'GeneralSans',
-                        //   ),
-                        //   decoration: InputDecoration(
-                        //     hintText: l10n.selectPriorityKey,
-                        //     hintStyle: const TextStyle(
-                        //       fontSize: 14,
-                        //       fontWeight: FontWeight.w400,
-                        //       color: Color(0xFFA5A5A5),
-                        //       fontFamily: 'GeneralSans',
-                        //     ),
-                        //     filled: true,
-                        //     fillColor: Colors.white,
-                        //     suffixIcon: const Icon(
-                        //       Icons.keyboard_arrow_down,
-                        //       color: Color(0xFF292D32),
-                        //     ),
-                        //     contentPadding: const EdgeInsets.symmetric(
-                        //       horizontal: 16,
-                        //       vertical: 14,
-                        //     ),
-                        //     border: OutlineInputBorder(
-                        //       borderRadius: BorderRadius.circular(12),
-                        //       borderSide: BorderSide.none,
-                        //     ),
-                        //     errorBorder: OutlineInputBorder(
-                        //       borderRadius: BorderRadius.circular(12),
-                        //       borderSide: const BorderSide(
-                        //         color: Colors.red,
-                        //         width: 1,
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ),
+                        // RailWire's PHP APIs have no ticket priorities.
+                        if (!ApiUrls.isRailwire) ...[
+                          SizedBox(height: 24.h),
+                          Text(
+                            '${l10n.selectPriorityKey}*',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColor.kTextSecondaryDark,
+                              height: 1.3,
+                              fontFamily: 'GeneralSans',
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          TextFormField(
+                            controller: _priorityController,
+                            readOnly: true,
+                            onTap: _showPriorityPicker,
+                            autovalidateMode:
+                                AutovalidateMode.onUserInteraction,
+                            validator:
+                                (v) => Validators.validateRequired(
+                                  v,
+                                  fieldName: l10n.priority,
+                                ),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              color: AppColor.kTextSecondaryDark,
+                              fontFamily: 'GeneralSans',
+                            ),
+                            decoration: InputDecoration(
+                              hintText: l10n.selectPriorityKey,
+                              hintStyle: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                                color: AppColor.kMediumGrey,
+                                fontFamily: 'GeneralSans',
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                              suffixIcon: const Icon(
+                                Icons.keyboard_arrow_down,
+                                color: AppColor.kIconDark,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              errorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: Colors.red,
+                                  width: 1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         SizedBox(height: 24.h),
 
                         /*
@@ -1201,9 +1202,6 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
                                     AttachmentUploadField(
                                       label: l10n.attachments,
                                       onTap: _pickFile,
-                                      // Optional for RailWire, as in the
-                                      // old app.
-                                      isMandatory: !ApiUrls.isRailwire,
                                       railwireSupported: true,
                                     ),
                                     if (state.hasError)

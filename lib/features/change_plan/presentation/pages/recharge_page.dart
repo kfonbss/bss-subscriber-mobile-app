@@ -10,6 +10,7 @@ import 'package:kfon_subscriber/core/painter/dashed_line_painter.dart';
 import 'package:kfon_subscriber/core/util/data_volume_format.dart';
 import 'package:kfon_subscriber/core/util/dialog_util.dart';
 import 'package:kfon_subscriber/core/util/sizer.dart';
+import 'package:kfon_subscriber/features/change_plan/data/source/gateway_service_charges.dart';
 import 'package:kfon_subscriber/features/change_plan/data/source/railwire_online_amount_source.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/discount_details_entity.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/package_new_entity.dart';
@@ -20,6 +21,7 @@ import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_event.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/bloc/discount_state.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/payment_webview_page.dart';
+import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/gateway_charges_sheet.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/razorpay_checkout.dart';
 import 'package:kfon_subscriber/features/change_plan/presentation/pages/components/url_redirect_checkout.dart';
 import 'package:kfon_subscriber/features/home/presentation/bloc/home_bloc.dart';
@@ -532,7 +534,7 @@ class _RechargePageState extends State<RechargePage> {
                                 calculatedFinalAmount,
                               ),
                               SizedBox(height: 20.h),
-                              _buildSecureNote(),
+                              _buildSecureNote(discount, state),
                               SizedBox(height: 24.h),
                               _buildTermsAndConditions(),
                               SizedBox(height: 8.h),
@@ -1869,7 +1871,53 @@ class _RechargePageState extends State<RechargePage> {
 
   // ── Secure note, terms and agreement ──────────────────────────────────────
 
-  Widget _buildSecureNote() {
+  /// Opens the selected gateway's service charges and taxes. Java APIs only
+  /// (KFON and Lakshadweep); hidden while no gateway will be charged, or
+  /// when its charges aren't known.
+  Widget _buildGatewayChargesLink(
+    DiscountDetailsEntity? discount,
+    DiscountState state,
+  ) {
+    if (ApiUrls.isRailwire || !_isGatewayInUse(discount, state)) {
+      return const SizedBox.shrink();
+    }
+    final gateway =
+        state.gateways
+            .where((g) => g.name == state.selectedGateway)
+            .firstOrNull;
+    if (gateway == null) return const SizedBox.shrink();
+    final charges = GatewayServiceCharges.of(
+      code: gateway.code,
+      name: gateway.name,
+    );
+    if (charges == null) return const SizedBox.shrink();
+
+    return InkWell(
+      onTap:
+          () => showGatewayChargesSheet(
+            context,
+            gatewayName: gateway.name,
+            charges: charges,
+          ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 6.h),
+        child: Text(
+          context.bssSubL10n.viewServiceChargesAndTaxes,
+          style: _textStyle(
+            12,
+            FontWeight.w500,
+            AppColor.kPrimaryColor,
+            height: 1.33,
+          ).copyWith(fontStyle: FontStyle.italic),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSecureNote(
+    DiscountDetailsEntity? discount,
+    DiscountState state,
+  ) {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
@@ -1894,14 +1942,20 @@ class _RechargePageState extends State<RechargePage> {
           ),
           SizedBox(width: 10.w),
           Expanded(
-            child: Text(
-              context.bssSubL10n.paymentSecureNote,
-              style: _textStyle(
-                11,
-                FontWeight.w500,
-                AppColor.kSecureNoteText,
-                height: 1.38,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.bssSubL10n.paymentSecureNote,
+                  style: _textStyle(
+                    11,
+                    FontWeight.w500,
+                    AppColor.kSecureNoteText,
+                    height: 1.38,
+                  ),
+                ),
+                _buildGatewayChargesLink(discount, state),
+              ],
             ),
           ),
         ],

@@ -5,7 +5,6 @@ class MisConstant {
   /// not read from pubspec.yaml, so it can differ from the installed build.
   static const kDisplayVersion = 'v1.1.0 (8)';
   static const kDownloadDirectoryPath = "/storage/emulated/0/Download";
-  static const kRailWireTalkAgent = '+919633200178';
   static const kKfonTalkAgent = '+918129987801';
   static const kRailWireCopyright = '© 2025 RailTel All Rights Reserved';
   static const kKfonCopyright = '© 2026 K-FON All rights reserved';

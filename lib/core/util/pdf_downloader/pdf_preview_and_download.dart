@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -37,7 +38,7 @@ class _PdfPreviewAndDownloadState extends State<PdfPreviewAndDownload> {
 
   File? pdfFile;
   bool isLoading = true;
-  String? loadError;
+  bool loadFailed = false;
   bool isDownloading = false;
   DialogUtil _dialogUtil = DialogUtil();
 
@@ -84,12 +85,24 @@ class _PdfPreviewAndDownloadState extends State<PdfPreviewAndDownload> {
     try {
       pdfFile = await _controller.loadPdf(widget.pdfUrl);
     } catch (e) {
-      loadError = e.toString();
+      _logLoadError(e);
+      loadFailed = true;
     } finally {
       if (mounted) {
         setState(() => isLoading = false);
       }
     }
+  }
+
+  /// The file downloaded but isn't a PDF the viewer can open.
+  void _onPdfViewError(Object? error) {
+    _logLoadError(error);
+    if (mounted) setState(() => loadFailed = true);
+  }
+
+  /// Debug builds only: the error can hold the invoice's signed URL.
+  void _logLoadError(Object? error) {
+    if (kDebugMode) debugPrint('PDF load failed: $error');
   }
 
   @override
@@ -99,7 +112,7 @@ class _PdfPreviewAndDownloadState extends State<PdfPreviewAndDownload> {
       scaffoldColor: Colors.white,
       appbarColor: Colors.white,
       actions:
-          widget.showShareButton && pdfFile != null
+          widget.showShareButton && pdfFile != null && !loadFailed
               ? [
                 Padding(
                   padding: const EdgeInsets.only(right: 16.0),
@@ -129,7 +142,7 @@ class _PdfPreviewAndDownloadState extends State<PdfPreviewAndDownload> {
       body:
           isLoading
               ? const Center(child: CircularProgressIndicator())
-              : loadError != null
+              : loadFailed
               ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24.0),
@@ -139,14 +152,14 @@ class _PdfPreviewAndDownloadState extends State<PdfPreviewAndDownload> {
                       const Icon(Icons.picture_as_pdf_outlined, size: 48),
                       SizedBox(height: 12.h),
                       Text(
-                        context.bssSubL10n.unableToLoadInvoicePdf,
+                        context.bssSubL10n.failedToLoadPdf,
                         textAlign: TextAlign.center,
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        loadError!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.black54),
+                        style: TextStyle(
+                          fontFamily: 'GeneralSans',
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.kTextSecondaryDark,
+                        ),
                       ),
                     ],
                   ),
@@ -164,6 +177,7 @@ class _PdfPreviewAndDownloadState extends State<PdfPreviewAndDownload> {
                         autoSpacing: false,
                         pageSnap: true,
                         fitPolicy: FitPolicy.WIDTH,
+                        onError: _onPdfViewError,
                       ),
                     ),
                   ),

@@ -816,7 +816,7 @@
     }
   },
   "date": "Date",
-  "unableToLoadInvoicePdf": "Unable to load invoice PDF",
+  "failedToLoadPdf": "Failed to load PDF.",
   "downloading": "Downloading...",
   "selectedCircle": "Selected Circle",
   "accountVerified": "Account Verified! 🎉",
@@ -974,6 +974,21 @@
   "specialDiscount": "Special Discount",
   "appliedCaps": "APPLIED",
   "inclusiveOfAllTaxes": "Inclusive of all applicable taxes",
+  "viewServiceChargesAndTaxes": "View Service Charges & Taxes",
+  "serviceChargesAndTaxes": "SERVICE CHARGES & TAXES",
+  "transactionStatutorySchedule": "TRANSACTION STATUTORY SCHEDULE",
+  "serviceChargeApplicable": "SERVICE CHARGE APPLICABLE",
+  "statutoryNoticeTitle": "STATUTORY NOTICE & REFUND POLICY",
+  "statutoryNoticeText": "All transactions are governed by Indian Laws. Failed or reversed transactions are refunded within 5–8 working days to the source account.",
+  "helplineNumber": "Helpline: {number}",
+  "@helplineNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "closeDetails": "Close Details",
   "referralCodeOptionalHint": "ENTER REFERRAL CODE (OPTIONAL)",
   "walletCaps": "WALLET",
   "myWallet": "My Wallet",

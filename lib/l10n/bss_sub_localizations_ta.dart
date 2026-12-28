@@ -1911,7 +1911,7 @@ class BssSubLocalizationsTa extends BssSubLocalizations {
   String get date => 'தேதி';
 
   @override
-  String get unableToLoadInvoicePdf => 'விலைப்பட்டியல் PDF-ஐ ஏற்ற முடியவில்லை';
+  String get failedToLoadPdf => 'PDF-ஐ ஏற்ற முடியவில்லை.';
 
   @override
   String get downloading => 'பதிவிறக்கப்படுகிறது...';
@@ -2190,6 +2190,35 @@ class BssSubLocalizationsTa extends BssSubLocalizations {
 
   @override
   String get inclusiveOfAllTaxes => 'பொருந்தும் அனைத்து வரிகளும் உட்பட';
+
+  @override
+  String get viewServiceChargesAndTaxes => 'சேவைக் கட்டணங்கள் & வரிகளைக் காண்க';
+
+  @override
+  String get serviceChargesAndTaxes => 'சேவைக் கட்டணங்கள் & வரிகள்';
+
+  @override
+  String get transactionStatutorySchedule =>
+      'பரிவர்த்தனையின் சட்டப்பூர்வ அட்டவணை';
+
+  @override
+  String get serviceChargeApplicable => 'பொருந்தும் சேவைக் கட்டணம்';
+
+  @override
+  String get statutoryNoticeTitle =>
+      'சட்டப்பூர்வ அறிவிப்பு & பணத்தைத் திரும்பப்பெறும் கொள்கை';
+
+  @override
+  String get statutoryNoticeText =>
+      'அனைத்து பரிவர்த்தனைகளும் இந்தியச் சட்டங்களுக்கு உட்பட்டவை. தோல்வியடைந்த அல்லது திரும்பப் பெறப்பட்ட பரிவர்த்தனைகளின் தொகை 5–8 வேலை நாட்களுக்குள் பணம் செலுத்திய கணக்கிற்குத் திருப்பி அளிக்கப்படும்.';
+
+  @override
+  String helplineNumber(String number) {
+    return 'உதவி எண்: $number';
+  }
+
+  @override
+  String get closeDetails => 'விவரங்களை மூடு';
 
   @override
   String get referralCodeOptionalHint =>

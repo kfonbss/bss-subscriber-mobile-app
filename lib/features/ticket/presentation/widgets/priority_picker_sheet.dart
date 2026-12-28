@@ -107,6 +107,7 @@ class _PriorityPickerSheetState extends State<PriorityPickerSheet> {
                       SizedBox(height: 16.h),
                       PrimaryButton(
                         label: context.bssSubL10n.retry,
+                        width: double.infinity,
                         isLoading: false,
                         borderRadius: 10,
                         onClicked: () {

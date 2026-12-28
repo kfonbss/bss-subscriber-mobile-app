@@ -1915,7 +1915,7 @@ class BssSubLocalizationsTe extends BssSubLocalizations {
   String get date => 'తేదీ';
 
   @override
-  String get unableToLoadInvoicePdf => 'ఇన్‌వాయిస్ PDFను లోడ్ చేయలేకపోయాము';
+  String get failedToLoadPdf => 'PDFను లోడ్ చేయడం విఫలమైంది.';
 
   @override
   String get downloading => 'డౌన్‌లోడ్ అవుతోంది...';
@@ -2194,6 +2194,33 @@ class BssSubLocalizationsTe extends BssSubLocalizations {
 
   @override
   String get inclusiveOfAllTaxes => 'వర్తించే అన్ని పన్నులతో సహా';
+
+  @override
+  String get viewServiceChargesAndTaxes => 'సేవా ఛార్జీలు & పన్నులను చూడండి';
+
+  @override
+  String get serviceChargesAndTaxes => 'సేవా ఛార్జీలు & పన్నులు';
+
+  @override
+  String get transactionStatutorySchedule => 'లావాదేవీ చట్టబద్ధ షెడ్యూల్';
+
+  @override
+  String get serviceChargeApplicable => 'వర్తించే సేవా ఛార్జీ';
+
+  @override
+  String get statutoryNoticeTitle => 'చట్టబద్ధ నోటీసు & రీఫండ్ విధానం';
+
+  @override
+  String get statutoryNoticeText =>
+      'అన్ని లావాదేవీలు భారతీయ చట్టాలకు లోబడి ఉంటాయి. విఫలమైన లేదా రివర్స్ అయిన లావాదేవీల మొత్తం 5–8 పని దినాలలో చెల్లించిన ఖాతాకు తిరిగి చెల్లించబడుతుంది.';
+
+  @override
+  String helplineNumber(String number) {
+    return 'హెల్ప్‌లైన్: $number';
+  }
+
+  @override
+  String get closeDetails => 'వివరాలను మూసివేయండి';
 
   @override
   String get referralCodeOptionalHint => 'రిఫరల్ కోడ్ నమోదు చేయండి (ఐచ్ఛికం)';

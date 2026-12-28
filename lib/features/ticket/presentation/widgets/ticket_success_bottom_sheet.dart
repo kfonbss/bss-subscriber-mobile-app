@@ -163,6 +163,7 @@ class TicketSuccessBottomSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: PrimaryButton(
               label: l10n.returnToHomepage,
+              width: double.infinity,
               isLoading: false,
               borderRadius: 10,
               height: 52.h,

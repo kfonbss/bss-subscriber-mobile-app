@@ -94,6 +94,7 @@ class AutopayRemoveBottomSheet extends StatelessWidget {
               SizedBox(height: 24.h),
               PrimaryButton(
                 label: l10n.yesRemove,
+                width: double.infinity,
                 isLoading: isRevoking,
                 borderRadius: 12,
                 onClicked: () => context.read<AutopayBloc>().add(

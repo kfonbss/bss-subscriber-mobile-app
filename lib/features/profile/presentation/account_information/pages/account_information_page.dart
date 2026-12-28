@@ -159,6 +159,7 @@ class _AccountInformationView extends StatelessWidget {
                     SizedBox(height: 16.h),
                     PrimaryButton(
                       label: l10n.retry,
+                      width: double.infinity,
                       isLoading: false,
                       borderRadius: 10,
                       onClicked:

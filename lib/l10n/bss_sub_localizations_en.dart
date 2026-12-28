@@ -1896,7 +1896,7 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
   String get date => 'Date';
 
   @override
-  String get unableToLoadInvoicePdf => 'Unable to load invoice PDF';
+  String get failedToLoadPdf => 'Failed to load PDF.';
 
   @override
   String get downloading => 'Downloading...';
@@ -2173,6 +2173,33 @@ class BssSubLocalizationsEn extends BssSubLocalizations {
 
   @override
   String get inclusiveOfAllTaxes => 'Inclusive of all applicable taxes';
+
+  @override
+  String get viewServiceChargesAndTaxes => 'View Service Charges & Taxes';
+
+  @override
+  String get serviceChargesAndTaxes => 'SERVICE CHARGES & TAXES';
+
+  @override
+  String get transactionStatutorySchedule => 'TRANSACTION STATUTORY SCHEDULE';
+
+  @override
+  String get serviceChargeApplicable => 'SERVICE CHARGE APPLICABLE';
+
+  @override
+  String get statutoryNoticeTitle => 'STATUTORY NOTICE & REFUND POLICY';
+
+  @override
+  String get statutoryNoticeText =>
+      'All transactions are governed by Indian Laws. Failed or reversed transactions are refunded within 5–8 working days to the source account.';
+
+  @override
+  String helplineNumber(String number) {
+    return 'Helpline: $number';
+  }
+
+  @override
+  String get closeDetails => 'Close Details';
 
   @override
   String get referralCodeOptionalHint => 'ENTER REFERRAL CODE (OPTIONAL)';

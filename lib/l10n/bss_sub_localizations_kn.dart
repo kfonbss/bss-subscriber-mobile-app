@@ -1900,8 +1900,7 @@ class BssSubLocalizationsKn extends BssSubLocalizations {
   String get date => 'ದಿನಾಂಕ';
 
   @override
-  String get unableToLoadInvoicePdf =>
-      'ಇನ್‌ವಾಯ್ಸ್ PDF ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ';
+  String get failedToLoadPdf => 'PDF ಲೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ.';
 
   @override
   String get downloading => 'ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ...';
@@ -2180,6 +2179,34 @@ class BssSubLocalizationsKn extends BssSubLocalizations {
 
   @override
   String get inclusiveOfAllTaxes => 'ಅನ್ವಯವಾಗುವ ಎಲ್ಲಾ ತೆರಿಗೆಗಳನ್ನು ಒಳಗೊಂಡಿದೆ';
+
+  @override
+  String get viewServiceChargesAndTaxes =>
+      'ಸೇವಾ ಶುಲ್ಕಗಳು ಮತ್ತು ತೆರಿಗೆಗಳನ್ನು ನೋಡಿ';
+
+  @override
+  String get serviceChargesAndTaxes => 'ಸೇವಾ ಶುಲ್ಕಗಳು ಮತ್ತು ತೆರಿಗೆಗಳು';
+
+  @override
+  String get transactionStatutorySchedule => 'ವಹಿವಾಟಿನ ಶಾಸನಬದ್ಧ ಅನುಸೂಚಿ';
+
+  @override
+  String get serviceChargeApplicable => 'ಅನ್ವಯವಾಗುವ ಸೇವಾ ಶುಲ್ಕ';
+
+  @override
+  String get statutoryNoticeTitle => 'ಶಾಸನಬದ್ಧ ಸೂಚನೆ ಮತ್ತು ಮರುಪಾವತಿ ನೀತಿ';
+
+  @override
+  String get statutoryNoticeText =>
+      'ಎಲ್ಲಾ ವಹಿವಾಟುಗಳು ಭಾರತೀಯ ಕಾನೂನುಗಳಿಗೆ ಒಳಪಟ್ಟಿವೆ. ವಿಫಲವಾದ ಅಥವಾ ಹಿಂತಿರುಗಿಸಲಾದ ವಹಿವಾಟುಗಳ ಮೊತ್ತವನ್ನು 5–8 ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ ಮೂಲ ಖಾತೆಗೆ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ.';
+
+  @override
+  String helplineNumber(String number) {
+    return 'ಸಹಾಯವಾಣಿ: $number';
+  }
+
+  @override
+  String get closeDetails => 'ವಿವರಗಳನ್ನು ಮುಚ್ಚಿ';
 
   @override
   String get referralCodeOptionalHint => 'ರೆಫರಲ್ ಕೋಡ್ ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ)';
