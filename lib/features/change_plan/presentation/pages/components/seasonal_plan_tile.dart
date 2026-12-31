@@ -1,4 +1,5 @@
 import 'package:kfon_subscriber/core/util/extensions.dart';
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/features/change_plan/domain/entity/package_entity.dart';
 import 'package:kfon_subscriber/l10n/l10n_ext.dart';
@@ -58,6 +59,17 @@ class SeasonalPlanTile extends StatelessWidget {
     final offerLabel = _offerLabel(package);
     final saveText = _saveText(context, package);
     final seasonCaption = _seasonDiscountCaption(context, package);
+    // RW_MOB_SUB_084: RailWire's plan list has only the name and the fee, so
+    // what it doesn't send is left out instead of showing "0 Days".
+    final showAll = !ApiUrls.isRailwire;
+    final details = [
+      if (showAll || package.data.isNotEmpty)
+        _planDetail(context, l10n.data, package.data),
+      if (showAll || package.speed.isNotEmpty)
+        _planDetail(context, l10n.speed, package.speed),
+      if (showAll || package.validity > 0)
+        _planDetail(context, l10n.validity, '${package.validity} Days'),
+    ];
 
     return GestureDetector(
       onTap: onTap,
@@ -298,36 +310,26 @@ class SeasonalPlanTile extends StatelessWidget {
                     ),
                   ),
                 ],
-                SizedBox(height: 16.h),
 
                 // Plan details
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 14,
+                if (details.isNotEmpty) ...[
+                  SizedBox(height: 16.h),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.kSecondaryBackgroundColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final detail in details) Expanded(child: detail),
+                      ],
+                    ),
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColor.kSecondaryBackgroundColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _planDetail(context, l10n.data, package.data),
-                      ),
-                      Expanded(
-                        child: _planDetail(context, l10n.speed, package.speed),
-                      ),
-                      Expanded(
-                        child: _planDetail(
-                          context,
-                          l10n.validity,
-                          '${package.validity} Days',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ],
             ),
           ),

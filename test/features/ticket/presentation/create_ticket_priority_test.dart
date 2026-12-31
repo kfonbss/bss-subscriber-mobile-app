@@ -135,20 +135,37 @@ void main() {
     await tap(tester, find.text('No internet'));
   }
 
-  testWidgets('the chosen priority is sent with the ticket', (tester) async {
-    await openPage(tester);
-    await pickSubject(tester);
+  testWidgets(
+    'the chosen priority is sent with the ticket',
+    (tester) async {
+      await openPage(tester);
+      await pickSubject(tester);
 
-    await tap(tester, find.widgetWithText(TextFormField, 'Select Priority'));
-    for (final name in ['Instant', 'High', 'Medium', 'Low']) {
-      expect(find.text(name), findsOneWidget);
-    }
-    await tap(tester, find.text('High'));
-    expect(find.text('High'), findsOneWidget);
+      await tap(tester, find.widgetWithText(TextFormField, 'Select Priority'));
+      for (final name in ['Instant', 'High', 'Medium', 'Low']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      await tap(tester, find.text('High'));
+      expect(find.text('High'), findsOneWidget);
 
-    await tap(tester, find.text('Submit'));
-    expect(repository.submitted.single.toJson()['priority'], 'HIGH');
-  });
+      await tap(tester, find.text('Submit'));
+      expect(repository.submitted.single.toJson()['priority'], 'HIGH');
+    },
+    skip: !CreateTicketPage.showPriority,
+  );
+
+  testWidgets(
+    'no priority is asked for or sent while hidden',
+    (tester) async {
+      await openPage(tester);
+      expect(find.textContaining('Priority'), findsNothing);
+
+      await pickSubject(tester);
+      await tap(tester, find.text('Submit'));
+      expect(repository.submitted.single.toJson()['priority'], isNull);
+    },
+    skip: CreateTicketPage.showPriority,
+  );
 
   testWidgets('attachments are optional', (tester) async {
     await openPage(tester);
@@ -156,8 +173,10 @@ void main() {
     expect(find.text('Attachments*'), findsNothing);
 
     await pickSubject(tester);
-    await tap(tester, find.widgetWithText(TextFormField, 'Select Priority'));
-    await tap(tester, find.text('High'));
+    if (CreateTicketPage.showPriority) {
+      await tap(tester, find.widgetWithText(TextFormField, 'Select Priority'));
+      await tap(tester, find.text('High'));
+    }
     await tap(tester, find.text('Submit'));
     expect(repository.submitted.single.files, isNull);
   });
@@ -169,7 +188,7 @@ void main() {
 
     expect(repository.submitted, isEmpty);
     expect(find.textContaining('Priority'), findsNWidgets(3));
-  });
+  }, skip: !CreateTicketPage.showPriority);
 
   testWidgets('no priority on the RailWire PHP APIs', (tester) async {
     AppBrand.setTenant('KA', tenantName: 'Karnataka');

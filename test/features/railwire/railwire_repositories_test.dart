@@ -512,7 +512,11 @@ void main() {
 
       expect(subjects.single.id, '84');
       expect(subjects.single.name, 'Package Expire');
-      expect(client.sent['Newsubapp_api/imagelogo']!.single, {'stcode': 'KL'});
+      // Both, as the old RailWire app sends (RW_MOB_SUB_093, 094).
+      expect(client.sent['Newsubapp_api/imagelogo']!.single, {
+        'stcode': 'KL',
+        'subscriberid': '220432',
+      });
     });
 
     test('the create page resolves its fixed category and type', () async {

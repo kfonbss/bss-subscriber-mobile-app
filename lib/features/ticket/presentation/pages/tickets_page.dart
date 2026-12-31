@@ -1,3 +1,4 @@
+import 'package:kfon_subscriber/core/constant/api_urls.dart';
 import 'package:kfon_subscriber/core/constant/constant_colors.dart';
 import 'package:kfon_subscriber/features/ticket/domain/entity/ticket_entity.dart';
 import 'package:kfon_subscriber/features/ticket/domain/params/get_tickets_list_params.dart';
@@ -533,11 +534,13 @@ class _TicketCard extends StatelessWidget {
                 ],
               ),
 
-              // Status, with Appeal for closed tickets
+              // Status, with Appeal for closed tickets. RW_MOB_SUB_095:
+              // RailWire has no appeal API, so it's hidden there.
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (ticket.status == TicketStatus.closed) ...[
+                  if (ticket.status == TicketStatus.closed &&
+                      !ApiUrls.isRailwire) ...[
                     _AppealButton(ticket: ticket),
                     SizedBox(width: 8.w),
                   ],

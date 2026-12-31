@@ -55,14 +55,15 @@ class RailwireTicketRepositoryImp extends TicketRepository {
         ),
       ]);
 
-  /// Subjects come with the state's images in `imagelogo`.
+  /// Subjects come with the images in `imagelogo`, asked with `stcode` and
+  /// `subscriberid` as the old RailWire app does (RW_MOB_SUB_093, 094).
   @override
   Future<Either<Failure, List<SubjectEntity>>> getSubjects({
     required String categoryId,
   }) async {
     final result = await RailwireApi.post(
       ApiUrls.railwireImageLogoURL,
-      (session) => {'stcode': session.stateCode},
+      (session) => session.bySubscriberId,
     );
     return result.map(
       (data) =>

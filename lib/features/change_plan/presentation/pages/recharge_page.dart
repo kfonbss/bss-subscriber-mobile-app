@@ -929,37 +929,40 @@ class _RechargePageState extends State<RechargePage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    _pill(
-                      color: AppColor.kSlate900Alpha35,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.15),
-                      ),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 13.w,
-                        vertical: 5.h,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 14.sp,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 6.w),
-                          Text(
-                            l10n.daysValidity('$validityDays'),
-                            style: _textStyle(
-                              12,
-                              FontWeight.w500,
-                              Colors.white,
-                              height: 1.33,
+                    // RW_MOB_SUB_084: RailWire sends no validity for a renewal.
+                    if (!ApiUrls.isRailwire || validityDays > 0) ...[
+                      _pill(
+                        color: AppColor.kSlate900Alpha35,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.15),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 13.w,
+                          vertical: 5.h,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.calendar_today_outlined,
+                              size: 14.sp,
+                              color: Colors.white,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 6.w),
+                            Text(
+                              l10n.daysValidity('$validityDays'),
+                              style: _textStyle(
+                                12,
+                                FontWeight.w500,
+                                Colors.white,
+                                height: 1.33,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    SizedBox(width: 12.w),
+                      SizedBox(width: 12.w),
+                    ],
                     // DATA and SPEED take the rest of the row, right-aligned.
                     // Speed can be long ("2 Mbps-Fallback"): it wraps
                     // instead of pushing the row off the card.

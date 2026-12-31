@@ -3,7 +3,7 @@ import 'package:kfon_subscriber/shared/widgets/railwire_help_contacts.dart';
 class MisConstant {
   /// Version shown on About App and App update, e.g. v1.1.1 (4). Set by hand,
   /// not read from pubspec.yaml, so it can differ from the installed build.
-  static const kDisplayVersion = 'v1.1.0 (8)';
+  static const kDisplayVersion = 'v1.1.0 (10)';
   static const kDownloadDirectoryPath = "/storage/emulated/0/Download";
   static const kKfonTalkAgent = '+918129987801';
   static const kRailWireCopyright = '© 2025 RailTel All Rights Reserved';

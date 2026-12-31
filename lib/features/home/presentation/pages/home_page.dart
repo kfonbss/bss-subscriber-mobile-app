@@ -1610,10 +1610,16 @@ class _PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.bssSubL10n;
+    // RW_MOB_SUB_084: RailWire's plan list has only the name and the fee, so
+    // what it doesn't send is left out instead of showing "0 days", "0 Mbps".
+    final showAll = !ApiUrls.isRailwire;
     final specs = [
-      l10n.valueInGb('${plan.allocatedVolume}'),
-      l10n.mbps((plan.speedInKbps / 1024).round()),
-      '${plan.packageType.name} ${l10n.fpu}',
+      if (showAll || plan.allocatedVolume > 0)
+        l10n.valueInGb('${plan.allocatedVolume}'),
+      if (showAll || plan.speedInKbps > 0)
+        l10n.mbps((plan.speedInKbps / 1024).round()),
+      if (showAll || plan.packageType.name.isNotEmpty)
+        '${plan.packageType.name} ${l10n.fpu}',
     ].join(' · ');
 
     // Design: 60 tall row — price · dashed divider · name/specs · arrow.
@@ -1638,10 +1644,11 @@ class _PlanCard extends StatelessWidget {
                     style: _priceStyle,
                   ),
                 ),
-                Text(
-                  l10n.daysLowercase('${plan.renewPeriod}'),
-                  style: _daysStyle,
-                ),
+                if (showAll || plan.renewPeriod > 0)
+                  Text(
+                    l10n.daysLowercase('${plan.renewPeriod}'),
+                    style: _daysStyle,
+                  ),
               ],
             ),
           ),
@@ -1659,13 +1666,15 @@ class _PlanCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: _packageNameStyle,
                 ),
-                SizedBox(height: 2.h),
-                Text(
-                  specs,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _specsStyle,
-                ),
+                if (specs.isNotEmpty) ...[
+                  SizedBox(height: 2.h),
+                  Text(
+                    specs,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _specsStyle,
+                  ),
+                ],
               ],
             ),
           ),

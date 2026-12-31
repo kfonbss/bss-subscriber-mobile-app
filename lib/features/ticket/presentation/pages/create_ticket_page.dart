@@ -35,6 +35,10 @@ import 'package:kfon_subscriber/core/util/sizer.dart';
 class CreateTicketPage extends StatefulWidget {
   const CreateTicketPage({super.key});
 
+  /// Shows Select Priority (LD and KFON). Set to false to hide it; tickets
+  /// are then sent without a priority.
+  static const showPriority = true;
+
   @override
   State<CreateTicketPage> createState() => _CreateTicketPageState();
 }
@@ -952,7 +956,8 @@ class _CreateTicketPageState extends State<CreateTicketPage> {
                           GstPanDetailsSection(key: _gstPanSectionKey),
                         ],
                         // RailWire's PHP APIs have no ticket priorities.
-                        if (!ApiUrls.isRailwire) ...[
+                        if (CreateTicketPage.showPriority &&
+                            !ApiUrls.isRailwire) ...[
                           SizedBox(height: 24.h),
                           Text(
                             '${l10n.selectPriorityKey}*',
